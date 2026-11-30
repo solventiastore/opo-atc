@@ -115,6 +115,31 @@ function psyTime(c, ms, ok) { if (!c || !(ms > 0)) return; ms = Math.min(ms, 15 
 const psyT = c => S.psy?.['t:' + c] || { n: 0, ok: 0, ms: 0, okms: 0 };
 const secs = ms => ms >= 60e3 ? `${Math.floor(ms / 60e3)} min ${Math.round(ms % 60e3 / 1000)} s` : `${(ms / 1000).toFixed(ms < 10e3 ? 1 : 0)} s`;
 const psyByType = id => PSYB.flatMap(b => b.items).filter(x => (x.c || 'otros') === id).map(x => x.id);
+// Libro Destination C1 & C2 (Macmillan): teoría por unidad (páginas del libro) y ejercicios convertidos a tipo test
+const EBU = { 1: ['Grammar', 'Present time', 6], 2: ['Vocabulary', 'Thinking and learning', 12], 3: ['Grammar', 'Past time', 22], 4: ['Vocabulary', 'Change and technology', 28], 5: ['Grammar', 'Future time', 38], 6: ['Vocabulary', 'Time and work', 44], 7: ['Grammar', 'Passives and causatives', 54], 8: ['Vocabulary', 'Movement and transport', 60], 9: ['Grammar', 'Modals and semi-modals', 70], 10: ['Vocabulary', 'Communication and the media', 76], 11: ['Grammar', 'Conditionals', 86], 12: ['Vocabulary', 'Chance and nature', 92], 13: ['Grammar', 'Unreal time', 106], 14: ['Vocabulary', 'Quantity and money', 112], 15: ['Grammar', 'Adjectives and adverbs', 122], 16: ['Vocabulary', 'Materials and the built environment', 128], 17: ['Grammar', 'Clauses', 138], 18: ['Vocabulary', 'Reactions and health', 144], 19: ['Grammar', 'Complex sentences', 154], 20: ['Vocabulary', 'Power and social issues', 160], 21: ['Grammar', 'Noun phrases', 170], 22: ['Vocabulary', 'Quality and the arts', 176], 23: ['Grammar', 'Verbal complements', 186], 24: ['Vocabulary', 'Relationships and people', 192], 25: ['Grammar', 'Reporting', 202], 26: ['Vocabulary', 'Preference and leisure activities', 208] };
+const EBREF = { tv: ['Topic vocabulary database', 224, 244], pv: ['Phrasal verbs database', 245, 250], pc: ['Phrases, patterns and collocations database', 251, 256], id: ['Idioms database', 257, 260], wf: ['Word formation database', 261, 264] };
+const VOCU = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26];
+// categorías: top = lo que más cae en el examen de ENAIRE (análisis de exámenes 2017-2026)
+const EBC = [
+  { id: 'vocab', top: 1, pct: 51, name: 'Vocabulario C1', d: 'Palabras en contexto, collocations e idioms del día a día (salud, trabajo, dinero, relaciones…)', units: VOCU, ref: ['tv', 'pc', 'id'] },
+  { id: 'verbpat', top: 1, pct: 15, name: 'Verbo + -ing / infinitivo', d: 'Qué forma va detrás de cada verbo: enjoy doing, manage to do, stop/remember/try…', units: [23] },
+  { id: 'phrasal', top: 1, pct: 7, name: 'Phrasal verbs', d: 'Verbo + partícula: put off, come across, give in…', units: VOCU, ref: ['pv'] },
+  { id: 'tenses', top: 1, pct: 4, name: 'Tiempos verbales', d: 'Presente, pasado y futuro: simple, continuo y perfecto', units: [1, 3, 5] },
+  { id: 'passive', top: 1, pct: 3, name: 'Pasiva y causativa', d: 'Pasiva, have/get something done', units: [7] },
+  { id: 'modals', name: 'Modales', d: 'must, can, could, should, need, dare…', units: [9] },
+  { id: 'cond', name: 'Condicionales', d: 'If, unless, provided that, mixed conditionals', units: [11] },
+  { id: 'unreal', name: 'Wish, would rather, it\'s time', d: 'Tiempo irreal: deseos, preferencias y suposiciones', units: [13] },
+  { id: 'adjadv', name: 'Adjetivos y adverbios', d: 'Orden, comparativos, gradables, posición del adverbio', units: [15] },
+  { id: 'clauses', name: 'Relativos y oraciones', d: 'Relativas, participios y oraciones subordinadas', units: [17] },
+  { id: 'complex', name: 'Conectores e inversión', d: 'although, despite, so… that, inversión tras negativos', units: [19] },
+  { id: 'noun', name: 'Artículos y cuantificadores', d: 'a/the, much/many, few/little, sustantivos compuestos', units: [21] },
+  { id: 'report', name: 'Estilo indirecto', d: 'Reported speech y verbos de reporte', units: [25] },
+  { id: 'wordform', name: 'Formación de palabras', d: 'Prefijos y sufijos: observe → observatory', units: VOCU, ref: ['wf'] },
+];
+const EBK = (R.engBook || []);
+EBK.forEach(x => { Q[x.id] = { id: x.id, t: 'eng', kind: 'eng', sub: 'book', c: x.c, u: x.u, th: x.th, q: x.q, o: x.o, a: x.a, r: x.x, src: `Destination C1 & C2 · Unit ${x.u}` }; });
+const ebByCat = c => EBK.filter(x => x.c === c).map(x => x.id);
+const ebUnitName = u => EBU[u] ? `Unit ${u} · ${EBU[u][1]}` : (EBREF[u] || [u])[0];
 (D.words || []).forEach((w, i) => { Q['en-words-' + i] = { id: 'en-words-' + i, t: 'eng', sub: 'words', kind: 'eng', word: w, src: 'Exam English · CPE Vocabulary 2' }; });
 // Opciones barajadas: cada vez que sale una pregunta, la buena cambia de letra.
 // No se barajan las preguntas cuyas opciones citan otras letras («A y B son correctas»), las de imagen ni las que explican con letras.
@@ -646,6 +671,7 @@ function renderQuiz(anim) {
       ${q.q ? `<div class="qtext">${q.qhtml ? q.q : esc(q.q)}</div>` : ''}${q.img ? `<img class="qimg" src="${q.img}" alt="Pregunta ${esc(q.n || '')}" loading="eager">` : ''}
       ${q.o.map((o, i) => `<button class="opt ${done ? (i === q.a ? 'ok' : i === z.chosen ? 'ko' : '') : ''}" data-i="${i}" ${done ? 'disabled' : ''}><span class="l">${L[i].toUpperCase()}</span><span>${o.length === 1 ? '' : esc(o)}</span></button>`).join('')}
       ${done ? `<div class="fb ${ok ? 'ok' : 'ko'}">${icon(ok ? 'check' : 'x')}<div>${ok ? 'Correcto' : 'Incorrecto · la buena es la ' + L[q.a].toUpperCase() + (q.o[q.a].length === 1 ? '' : ': ' + esc(q.o[q.a]))}</div></div>${q.r ? `<div class="rule ${ok ? '' : 'open'}"><div class="rh">${icon('book')} ${ok ? 'La regla' : 'Para no volver a fallarla'}</div><div>${esc(q.r)}</div>${q.kn ? `<div class="small muted" style="margin-top:6px">Nota de la clave: ${esc(q.kn)}</div>` : ''}</div>` : ''}${q.x ? `<div class="warnbox">${icon('alert')}<div>${esc(q.x)}</div></div>` : ''}
+        ${q.th ? `<a class="thlink ${ok ? '' : 'ko'}" href="#/ingles/teoria/${q.u}?p=${q.th}">${icon('book')}<span>${ok ? 'Repasar la teoría' : 'Estudia esta teoría para no volver a fallarlo'}: <b>${esc(ebUnitName(q.u))}</b> (pág. ${q.th})</span>${icon('chevR', 'chev')}</a>` : ''}
         ${q.kind === 'cuest' ? `<div class="row small" style="margin-top:8px">${pg && pagesOf(q.t).length ? `<a href="#/resumenes/${q.t}/${pg}">${icon('book', 'chev')} Ver en el resumen (p. ${pg})</a>` : ''}${q.pg ? `<a href="#/temario/${TOP[q.t].n}/${q.pg[0]}">${icon('marker', 'chev')} Temario p. ${q.pg[0]}</a>` : ''}</div>` : ''}` : ''}
     </div>
     <div class="qactions"><button class="btn block" id="nextBtn" ${done ? '' : 'disabled'}>Siguiente ${icon('chevR')}</button>${q.gen ? '' : `<button class="btn ghost flagbtn ${S.q[q.id]?.pend ? 'on' : ''}" id="flagBtn" title="Marcar como fallada: te la volveré a preguntar">${icon('flag')}<span>${S.q[q.id]?.pend ? 'En falladas' : 'Marcar como fallada'}</span></button>`}<button class="btn ghost" id="endBtn">Terminar</button></div>
@@ -1340,7 +1366,7 @@ function submitExam() {
     <p class="muted">✓ ${ok} · ✗ ${ko} (−${(ko * z.penalty).toFixed(2)}) · en blanco ${blank} · ${mmss(now() - z.start)}</p>
     <div class="tblwrap"><table class="tbl" style="max-width:520px;margin:0 auto"><tr><th>Tema</th><th>✓</th><th>✗</th><th>—</th></tr>${Object.entries(byT).map(([t, v]) => `<tr><td style="text-align:left">${esc(tname(t))}</td><td class="mono">${v.ok}</td><td class="mono">${v.ko}</td><td class="mono">${v.b}</td></tr>`).join('')}</table></div>
     <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="rev">${icon('eye')} Revisar respuestas</button><a class="btn ghost" href="${z.back}">Volver</a></div></div><div id="review"></div>`);
-  $('#rev').onclick = () => { $('#review').innerHTML = z.ids.map((id, i) => { const q = z.cache?.[id] || Q[id], a = z.ans[id]; return `<div class="card"><div class="small muted">${i + 1} · ${esc(q.src || '')}</div><div class="qtext" style="font-size:16px">${q.qhtml ? q.q : esc(q.q)}</div>${q.img ? `<img class="qimg" src="${q.img}" alt="">` : ''}${q.o.map((o, k) => `<div class="opt ${k === q.a ? 'ok' : k === a ? 'ko' : ''}" style="cursor:default"><span class="l">${L[k].toUpperCase()}</span><span>${o.length === 1 ? '' : esc(o)}</span></div>`).join('')}${a == null ? '<div class="small muted">En blanco</div>' : ''}${q.r ? `<div class="rule ${a === q.a ? '' : 'open'}"><div class="rh">${icon('book')} Regla</div><div>${esc(q.r)}</div></div>` : ''}${q.x ? `<div class="warnbox">${icon('alert')}<div>${esc(q.x)}</div></div>` : ''}</div>`; }).join(''); };
+  $('#rev').onclick = () => { $('#review').innerHTML = z.ids.map((id, i) => { const q = z.cache?.[id] || Q[id], a = z.ans[id]; return `<div class="card"><div class="small muted">${i + 1} · ${esc(q.src || '')}</div><div class="qtext" style="font-size:16px">${q.qhtml ? q.q : esc(q.q)}</div>${q.img ? `<img class="qimg" src="${q.img}" alt="">` : ''}${q.o.map((o, k) => `<div class="opt ${k === q.a ? 'ok' : k === a ? 'ko' : ''}" style="cursor:default"><span class="l">${L[k].toUpperCase()}</span><span>${o.length === 1 ? '' : esc(o)}</span></div>`).join('')}${a == null ? '<div class="small muted">En blanco</div>' : ''}${q.th && a !== q.a ? `<a class="thlink ko" href="#/ingles/teoria/${q.u}?p=${q.th}">${icon('book')}<span>Teoría: <b>${esc(ebUnitName(q.u))}</b> (pág. ${q.th})</span></a>` : ''}${q.r ? `<div class="rule ${a === q.a ? '' : 'open'}"><div class="rh">${icon('book')} Regla</div><div>${esc(q.r)}</div></div>` : ''}${q.x ? `<div class="warnbox">${icon('alert')}<div>${esc(q.x)}</div></div>` : ''}</div>`; }).join(''); };
 }
 
 /* ---------- Psicotécnicos (ejercicios generados, infinitos) ---------- */
@@ -1525,7 +1551,9 @@ function psyEnd() {
 }
 
 /* ---------- Inglés ---------- */
-routes['ingles'] = () => {
+routes['ingles'] = (args = []) => {
+  if (has('ingles') && args[0] === 'teoria') return ebTheory(args[1]);
+  if (has('ingles') && args[0] === 'c') return ebCat(args[1]);
   if (!has('ingles')) return locked('ingles', 'Inglés', 'El inglés está en los planes Teoría + Inglés y Completo: preguntas tipo examen de ENAIRE con la regla gramatical explicada después de cada respuesta.');
   const ids = s => Object.values(Q).filter(q => q.kind === 'eng' && q.sub === s).map(q => q.id);
   const st = s => { const l = ids(s); const seen = l.filter(i => rec(i).n); return { n: l.length, seen: seen.length, ok: seen.filter(i => rec(i).last === 1).length }; };
@@ -1538,7 +1566,15 @@ routes['ingles'] = () => {
   };
   const realPool = ENG_EXAMS.filter(e => e.sub === 'exam').flatMap(e => e.qs).filter(id => !Q[id].res);
   const sims = S.sims.filter(s => String(s.kind).startsWith('en-'));
+  const ebCard = c => { const ids = ebByCat(c.id), seen = ids.filter(id => rec(id).n).length, ok = ids.filter(id => rec(id).last === 1).length;
+    return `<a class="card flat psyb ${c.top ? 'psytop' : ''}" href="#/ingles/c/${c.id}" style="color:inherit"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b>${c.top ? ` <span class="pill amber">${c.pct} % del examen</span>` : ''}<div class="small muted">${esc(c.d)}</div>
+      <div class="small muted" style="margin-top:6px">${ids.length ? `${ids.length} preguntas tipo test` : 'Teoría · ejercicios en preparación'}${seen ? ` · ${pct(seen, ids.length)} % hecho · ${pct(ok, seen)} % acierto` : ''}</div></div>${icon('chevR', 'chev')}</div></a>`; };
+  const ebBlock = `<h2>Lo que más cae</h2><p class="small muted" style="margin-top:-6px">Teoría y ejercicios tipo test del libro Destination C1 &amp; C2, ordenados por lo que más pregunta ENAIRE. Si fallas, te enlaza a la teoría exacta.</p>
+  <div class="grid g2">${EBC.filter(c => c.top).map(ebCard).join('')}</div>
+  <h2>Resto de gramática</h2><div class="grid g2">${EBC.filter(c => !c.top).map(ebCard).join('')}</div>
+  <h2>Exámenes oficiales y otras prácticas</h2>`;
   app(`${head('Practicar', 'Inglés', 'En la Fase I la prueba de inglés es un test de nivel C1 (20 preguntas en las convocatorias 2024 y 2025; se aprueba con 10). Al responder verás siempre la regla gramatical o el significado, para que no vuelvas a fallar ese tipo de pregunta.')}
+  ${ebBlock}
   <div class="card hl row"><div style="flex:1;min-width:200px"><h3>Simulacro de inglés</h3><div class="small muted">20 preguntas de exámenes oficiales de ENAIRE · 25 min · aprobado con 10</div></div><button class="btn" id="engSim">${icon('play')} Empezar</button></div>
   ${Object.entries(ENG_SUBS).map(([s, n]) => { const x = st(s); return `<div class="task"><div class="body"><div class="tt">${n}</div><div class="small muted">${x.seen}/${x.n} vistas · ${pct(x.ok, x.seen)}% ✓</div><div class="bar"><i style="width:${pct(x.seen, x.n)}%"></i></div></div><button class="btn sm" data-r="${s}">A boleo</button>${s !== 'words' ? `<button class="btn ghost sm" data-l="${s}">En orden</button>` : ''}</div>`; }).join('')}
   <h2>Exámenes y prácticas, uno a uno</h2>
@@ -1550,6 +1586,45 @@ routes['ingles'] = () => {
   $$('[data-ee]').forEach(b => b.onclick = () => { const e = ENG_EXAMS.find(x => x.id === b.dataset.ee); const ids_ = e.qs.filter(id => !Q[id].res); startExam({ ids: ids_, label: e.label, kind: 'en-' + e.id, minutes: Math.round(ids_.length * 1.25), penalty: 0, pass: Math.ceil(ids_.length / 2), back: '#/ingles' }); });
   $$('[data-ep]').forEach(b => b.onclick = () => { const e = ENG_EXAMS.find(x => x.id === b.dataset.ep); startQuiz({ title: e.label, list: e.qs, back: '#/ingles' }); });
 };
+
+// Teoría del libro: páginas de una unidad o de una base de datos de referencia
+function ebTheory(u) {
+  const qp = new URLSearchParams((location.hash.split('?')[1]) || ''); const goto = +qp.get('p') || 0;
+  let title, pages, sub;
+  if (EBU[u]) { const [kind, name, p0] = EBU[u]; title = `Unit ${u} · ${name}`; sub = kind === 'Grammar' ? 'Gramática' : 'Vocabulario'; pages = [p0, p0 + 1]; }
+  else if (EBREF[u]) { const [name, a, b] = EBREF[u]; title = name; sub = 'Referencia'; pages = []; for (let i = a; i <= b; i++) pages.push(i); }
+  else { location.hash = '#/ingles'; return; }
+  const cats = EBC.filter(c => c.units.includes(+u) || (c.ref || []).includes(u));
+  const nq = EBK.filter(x => String(x.u) === String(u)).length;
+  app(`${head('Inglés · Teoría', esc(title), `Destination C1 &amp; C2 · ${sub}`)}
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">${cats.map(c => `<a class="btn sec sm" href="#/ingles/c/${c.id}">${icon('play')} Practicar ${esc(c.name)}</a>`).join('')}${nq && !cats.length ? '' : ''}</div>
+  ${pages.map(pg => `<figure class="ebpage" id="pg${pg}"><img src="assets/eng/p${String(pg).padStart(3, '0')}.webp" width="1003" height="1392" alt="Página ${pg}" loading="${pg === goto || pg === pages[0] ? 'eager' : 'lazy'}"><figcaption>pág. ${pg}</figcaption></figure>`).join('')}`);
+  if (goto) setTimeout(() => { const el = $('#pg' + goto); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
+}
+// Categoría de inglés: teoría + práctica + simulacro
+function ebCat(c) {
+  const cat = EBC.find(x => x.id === c); if (!cat) { location.hash = '#/ingles'; return; }
+  const ids = ebByCat(c), seen = ids.filter(id => rec(id).n).length, okN = ids.filter(id => rec(id).last === 1).length;
+  const units = [...new Set(cat.units)];
+  const fails = ids.filter(id => S.q[id]?.pend).length;
+  app(`${head('Inglés', esc(cat.name), esc(cat.d))}
+  ${cat.top ? `<div class="card flat small" style="border-color:rgba(245,158,11,.45)">${icon('flame')} Supone aproximadamente el <b>${cat.pct} %</b> de las preguntas de inglés de ENAIRE.</div>` : ''}
+  <div class="card hl"><div class="row" style="gap:22px;flex-wrap:wrap">
+    <div><div class="v mono" style="font-size:26px;font-weight:800">${ids.length}</div><div class="small muted">preguntas tipo test</div></div>
+    <div><div class="v mono" style="font-size:26px;font-weight:800">${seen ? pct(okN, seen) + ' %' : '—'}</div><div class="small muted">acierto · ${seen}/${ids.length} hechas</div></div>
+    <div><div class="v mono" style="font-size:26px;font-weight:800">${fails}</div><div class="small muted">falladas pendientes</div></div></div></div>
+  <div class="grid g2">
+    <button class="card flat psymode" id="ePrac" ${ids.length ? '' : 'disabled'}><b>${icon('play')} Práctica</b><div class="small muted">20 preguntas con la solución y la regla al momento. Las nuevas primero.</div></button>
+    <button class="card flat psymode" id="eSim" ${ids.length ? '' : 'disabled'}><b>${icon('clock')} Simulacro</b><div class="small muted">20 preguntas · 25 min · como el examen de ENAIRE (aprobado con 10)</div></button>
+  </div>
+  <h2>Teoría</h2>
+  <div class="card">${units.map(u => { const n = EBK.filter(x => x.u === u && x.c === c).length; return `<a class="li srcrow" href="#/ingles/teoria/${u}" style="color:inherit">${icon('book')}<span>${esc(ebUnitName(u))}</span><span class="spacer"></span><span class="small muted">${n ? n + ' preg.' : ''}</span>${icon('chevR', 'chev')}</a>`; }).join('')}
+  ${(cat.ref || []).map(r => `<a class="li srcrow" href="#/ingles/teoria/${r}" style="color:inherit">${icon('layers')}<span>${esc(EBREF[r][0])} <span class="small muted">(listado de referencia)</span></span><span class="spacer"></span>${icon('chevR', 'chev')}</a>`).join('')}</div>`);
+  const back = '#/ingles/c/' + c;
+  const fresh = () => { const nw = shuffle(ids.filter(id => !rec(id).n)), old = ids.filter(id => rec(id).n).sort((a, b) => (rec(a).t || 0) - (rec(b).t || 0)); return nw.concat(old); };
+  $('#ePrac').onclick = () => startQuiz({ title: cat.name, list: fresh().slice(0, 20), back });
+  $('#eSim').onclick = () => startExam({ ids: shuffle(fresh().slice(0, 40)).slice(0, 20), label: 'Simulacro inglés · ' + cat.name, kind: 'en-c-' + c, minutes: 25, penalty: 0, pass: 10, back });
+}
 
 /* ---------- Planning ---------- */
 routes['planning'] = () => {
