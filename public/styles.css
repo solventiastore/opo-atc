@@ -788,3 +788,9 @@ body:not(.light) .theory .bks{background:transparent}
 .theory .bkc li b{color:#14532d}
 .theory .bknote{font-size:13px;color:#64748b;margin:0 0 8px}
 @media(max-width:640px){.theory .bkd{grid-template-columns:1fr}.theory .bkd dd{border-top:0;padding-top:0}}
+.theory .bkk{margin:0 0 18px;border:1px dashed #9cc9a6;border-radius:12px;padding:10px 14px;background:#fbfdfb}
+.theory .bkk h4{margin:0 0 4px;color:#14532d;font-size:14.5px}
+.theory .bkk p{margin:4px 0;line-height:1.55;font-style:italic;color:#334155}
+.theory .bkk p b{font-style:normal;color:#0f172a}
+body:not(.light) .theory .bkk{background:transparent}
+.theory .bkno{color:#b91c1c}.theory .bkno s{color:#94a3b8}
