@@ -780,3 +780,11 @@ body .prose mark.uh.c-p{background:rgba(244,114,182,.42);color:inherit}
   .theory .bkw{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 }
 body:not(.light) .theory .bks{background:transparent}
+.theory .bkd{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:0 14px;margin:0}
+.theory .bkd dt{font-weight:700;color:#14532d;padding:5px 0;border-top:1px solid #eef2f6}
+.theory .bkd dd{margin:0;padding:5px 0;border-top:1px solid #eef2f6;line-height:1.5}
+.theory .bkc{list-style:none;margin:0;padding:0;columns:2 340px;column-gap:24px}
+.theory .bkc li{break-inside:avoid;padding:5px 0;border-top:1px solid #eef2f6;line-height:1.5}
+.theory .bkc li b{color:#14532d}
+.theory .bknote{font-size:13px;color:#64748b;margin:0 0 8px}
+@media(max-width:640px){.theory .bkd{grid-template-columns:1fr}.theory .bkd dd{border-top:0;padding-top:0}}
