@@ -136,7 +136,7 @@ const EBC = [
   { id: 'report', name: 'Estilo indirecto', d: 'Reported speech y verbos de reporte', units: [25] },
   { id: 'wordform', name: 'Formación de palabras', d: 'Prefijos y sufijos: observe → observatory', units: VOCU, ref: ['wf'] },
 ];
-const EBK = (R.engBook || []);
+const EBK = (R.engBook || []); const EBTH = (R.engTheory || {});
 EBK.forEach(x => { Q[x.id] = { id: x.id, t: 'eng', kind: 'eng', sub: 'book', c: x.c, u: x.u, th: x.th, q: x.q, o: x.o, a: x.a, r: x.x, src: `Destination C1 & C2 · Unit ${x.u}` }; });
 const ebByCat = c => EBK.filter(x => x.c === c).map(x => x.id);
 const ebUnitName = u => EBU[u] ? `Unit ${u} · ${EBU[u][1]}` : (EBREF[u] || [u])[0];
@@ -1598,7 +1598,7 @@ function ebTheory(u) {
   const nq = EBK.filter(x => String(x.u) === String(u)).length;
   app(`${head('Inglés · Teoría', esc(title), `Destination C1 &amp; C2 · ${sub}`)}
   <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">${cats.map(c => `<a class="btn sec sm" href="#/ingles/c/${c.id}">${icon('play')} Practicar ${esc(c.name)}</a>`).join('')}${nq && !cats.length ? '' : ''}</div>
-  ${pages.map(pg => `<figure class="ebpage" id="pg${pg}"><img src="assets/eng/p${String(pg).padStart(3, '0')}.webp" width="1003" height="1392" alt="Página ${pg}" loading="${pg === goto || pg === pages[0] ? 'eager' : 'lazy'}"><figcaption>pág. ${pg}</figcaption></figure>`).join('')}`);
+  ${EBTH[u] ? `<article class="theory">${EBTH[u]}</article>` : pages.map(pg => `<figure class="ebpage" id="pg${pg}"><img src="assets/eng/p${String(pg).padStart(3, '0')}.webp" width="1003" height="1392" alt="Página ${pg}" loading="${pg === goto || pg === pages[0] ? 'eager' : 'lazy'}"><figcaption>pág. ${pg}</figcaption></figure>`).join('')}`);
   if (goto) setTimeout(() => { const el = $('#pg' + goto); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
 }
 // Categoría de inglés: teoría + práctica + simulacro
