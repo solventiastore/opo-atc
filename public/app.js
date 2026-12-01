@@ -1590,16 +1590,32 @@ routes['ingles'] = (args = []) => {
 // Teoría del libro: páginas de una unidad o de una base de datos de referencia
 function ebTheory(u) {
   const qp = new URLSearchParams((location.hash.split('?')[1]) || ''); const goto = +qp.get('p') || 0;
-  let title, pages, sub;
-  if (EBU[u]) { const [kind, name, p0] = EBU[u]; title = `Unit ${u} · ${name}`; sub = kind === 'Grammar' ? 'Gramática' : 'Vocabulario'; pages = [p0, p0 + 1]; }
-  else if (EBREF[u]) { const [name, a, b] = EBREF[u]; title = name; sub = 'Referencia'; pages = []; for (let i = a; i <= b; i++) pages.push(i); }
-  else { location.hash = '#/ingles'; return; }
+  let title, sub;
+  if (EBU[u]) { const [kind, name] = EBU[u]; title = `Unit ${u} · ${name}`; sub = kind === 'Grammar' ? 'Gramática' : 'Vocabulario'; }
+  else if (EBREF[u]) { title = EBREF[u][0]; sub = 'Referencia'; }
+  if (!title || !EBTH[u]) { location.hash = '#/ingles'; return; }
   const cats = EBC.filter(c => c.units.includes(+u) || (c.ref || []).includes(u));
-  const nq = EBK.filter(x => String(x.u) === String(u)).length;
+  const isRef = !!EBREF[u];
   app(`${head('Inglés · Teoría', esc(title), `Destination C1 &amp; C2 · ${sub}`)}
-  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">${cats.map(c => `<a class="btn sec sm" href="#/ingles/c/${c.id}">${icon('play')} Practicar ${esc(c.name)}</a>`).join('')}${nq && !cats.length ? '' : ''}</div>
-  ${EBTH[u] ? `<article class="theory">${EBTH[u]}</article>` : pages.map(pg => `<figure class="ebpage" id="pg${pg}"><img src="assets/eng/p${String(pg).padStart(3, '0')}.webp" width="1003" height="1392" alt="Página ${pg}" loading="${pg === goto || pg === pages[0] ? 'eager' : 'lazy'}"><figcaption>pág. ${pg}</figcaption></figure>`).join('')}`);
-  if (goto) setTimeout(() => { const el = $('#pg' + goto); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">${cats.map(c => `<a class="btn sec sm" href="#/ingles/c/${c.id}">${icon('play')} Practicar ${esc(c.name)}</a>`).join('')}</div>
+  ${isRef ? `<div class="thtools"><input id="thq" type="search" placeholder="Buscar en el listado…" autocomplete="off"><nav class="thnav"></nav></div>` : ''}
+  <article class="theory${isRef ? ' ref' : ''}">${EBTH[u]}</article>`);
+  if (isRef) {
+    const secs = [...document.querySelectorAll('.theory .bks')];
+    const nav = document.querySelector('.thnav');
+    nav.innerHTML = secs.map((x, i) => { x.id = 'ts' + i; return `<a href="javascript:void 0" data-i="${i}">${esc(x.querySelector('h3').textContent)}</a>`; }).join('');
+    nav.addEventListener('click', e => { const l = e.target.closest('a'); if (l) document.getElementById('ts' + l.dataset.i).scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+    document.getElementById('thq').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      secs.forEach(x => {
+        let any = false;
+        x.querySelectorAll('dt').forEach(dt => { const dd = dt.nextElementSibling, hit = !q || (dt.textContent + ' ' + dd.textContent).toLowerCase().includes(q); dt.hidden = dd.hidden = !hit; any = any || hit; });
+        x.querySelectorAll('.bkc li').forEach(li => { const hit = !q || li.textContent.toLowerCase().includes(q); li.hidden = !hit; any = any || hit; });
+        x.hidden = !any;
+      });
+    });
+  }
+  if (goto) setTimeout(() => { const el = document.getElementById('pg' + goto); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
 }
 // Categoría de inglés: teoría + práctica + simulacro
 function ebCat(c) {

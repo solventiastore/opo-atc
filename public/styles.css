@@ -733,9 +733,6 @@ body .prose mark.uh.c-p{background:rgba(244,114,182,.42);color:inherit}
 .thlink.ko{border-color:rgba(225,29,72,.35);background:rgba(225,29,72,.06)}
 .thlink svg{width:16px;height:16px;flex:none}
 .thlink span{flex:1}
-.ebpage{margin:0 0 18px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.ebpage img{display:block;width:100%;height:auto}
-.ebpage figcaption{font-size:12px;color:var(--muted,#64748b);text-align:right;padding:4px 10px}
 
 /* tamaño por defecto de los iconos sin regla propia (evita iconos gigantes) */
 :where(#app) svg:where(:not([width])){width:1.15em;height:1.15em;flex:none;vertical-align:-.18em}
@@ -779,7 +776,6 @@ body .prose mark.uh.c-p{background:rgba(244,114,182,.42);color:inherit}
   .theory .bkt td:not(:first-child)::before{content:attr(data-l);display:block;font-size:12px;font-weight:700;color:var(--tg);text-transform:none}
   .theory .bkw{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 }
-body:not(.light) .theory .bks{background:transparent}
 .theory .bkd{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:0 14px;margin:0}
 .theory .bkd dt{font-weight:700;color:#14532d;padding:5px 0;border-top:1px solid #eef2f6}
 .theory .bkd dd{margin:0;padding:5px 0;border-top:1px solid #eef2f6;line-height:1.5}
@@ -792,5 +788,11 @@ body:not(.light) .theory .bks{background:transparent}
 .theory .bkk h4{margin:0 0 4px;color:#14532d;font-size:14.5px}
 .theory .bkk p{margin:4px 0;line-height:1.55;font-style:italic;color:#334155}
 .theory .bkk p b{font-style:normal;color:#0f172a}
-body:not(.light) .theory .bkk{background:transparent}
 .theory .bkno{color:#b91c1c}.theory .bkno s{color:#94a3b8}
+.thtools{position:sticky;top:0;z-index:5;background:var(--bg,#f5f7fa);padding:8px 0 10px;margin-bottom:6px;max-width:980px}
+.thtools input{width:100%;padding:10px 12px;border:1px solid var(--line,#e2e8f0);border-radius:10px;font:inherit;background:#fff;color:#0f172a}
+.thnav{display:flex;gap:6px;overflow-x:auto;padding-top:8px;scrollbar-width:thin}
+.thnav a{flex:none;font-size:12.5px;padding:4px 10px;border-radius:999px;background:#e8f5e9;color:#14532d;text-decoration:none;white-space:nowrap}
+.theory.ref .bkd dd i{display:block;margin-top:2px;color:#475569}
+.theory [hidden]{display:none!important}
+body:not(.light) .theory{background:#f8fafc;color:#0f172a;border-radius:16px;padding:14px}
