@@ -137,9 +137,9 @@ const EBC = [
   { id: 'wordform', name: 'Formación de palabras', d: 'Prefijos y sufijos: observe → observatory', units: VOCU, ref: ['wf'] },
 ];
 const EBK = (R.engBook || []); const EBTH = (R.engTheory || {}); const EBDR = (R.engDrill || {});
-EBK.forEach(x => { Q[x.id] = { id: x.id, t: 'eng', kind: 'eng', sub: 'book', c: x.c, u: x.u, th: x.th, q: x.q, o: x.o, a: x.a, r: x.x, src: `Inglés · Unit ${x.u} · ${(EBU[x.u] || [])[1] || ''}` }; });
+EBK.forEach(x => { Q[x.id] = { id: x.id, t: 'eng', kind: 'eng', sub: 'book', c: x.c, u: x.u, th: x.th, q: x.q, o: x.o, a: x.a, r: x.x, src: `Inglés · ${(EBU[x.u] || [])[1] || ''}` }; });
 const ebByCat = c => EBK.filter(x => x.c === c).map(x => x.id);
-const ebUnitName = u => EBU[u] ? `Unit ${u} · ${EBU[u][1]}` : (EBREF[u] || [u])[0];
+const ebUnitName = u => EBU[u] ? EBU[u][1] : (EBREF[u] || [u])[0];
 (D.words || []).forEach((w, i) => { Q['en-words-' + i] = { id: 'en-words-' + i, t: 'eng', sub: 'words', kind: 'eng', word: w, src: 'Exam English · CPE Vocabulary 2' }; });
 // Opciones barajadas: cada vez que sale una pregunta, la buena cambia de letra.
 // No se barajan las preguntas cuyas opciones citan otras letras («A y B son correctas»), las de imagen ni las que explican con letras.
@@ -671,7 +671,7 @@ function renderQuiz(anim) {
       ${q.q ? `<div class="qtext">${q.qhtml ? q.q : esc(q.q)}</div>` : ''}${q.img ? `<img class="qimg" src="${q.img}" alt="Pregunta ${esc(q.n || '')}" loading="eager">` : ''}
       ${q.o.map((o, i) => `<button class="opt ${done ? (i === q.a ? 'ok' : i === z.chosen ? 'ko' : '') : ''}" data-i="${i}" ${done ? 'disabled' : ''}><span class="l">${L[i].toUpperCase()}</span><span>${o.length === 1 ? '' : esc(o)}</span></button>`).join('')}
       ${done ? `<div class="fb ${ok ? 'ok' : 'ko'}">${icon(ok ? 'check' : 'x')}<div>${ok ? 'Correcto' : 'Incorrecto · la buena es la ' + L[q.a].toUpperCase() + (q.o[q.a].length === 1 ? '' : ': ' + esc(q.o[q.a]))}</div></div>${q.r ? `<div class="rule ${ok ? '' : 'open'}"><div class="rh">${icon('book')} ${ok ? 'La regla' : 'Para no volver a fallarla'}</div><div>${esc(q.r)}</div>${q.kn ? `<div class="small muted" style="margin-top:6px">Nota de la clave: ${esc(q.kn)}</div>` : ''}</div>` : ''}${q.x ? `<div class="warnbox">${icon('alert')}<div>${esc(q.x)}</div></div>` : ''}
-        ${q.th ? `<a class="thlink ${ok ? '' : 'ko'}" href="#/ingles/teoria/${q.u}?p=${q.th}">${icon('book')}<span>${ok ? 'Repasar la teoría' : 'Estudia esta teoría para no volver a fallarlo'}: <b>${esc(ebUnitName(q.u))}</b> (pág. ${q.th})</span>${icon('chevR', 'chev')}</a>` : ''}
+        ${q.th ? `<a class="thlink ${ok ? '' : 'ko'}" href="#/ingles/teoria/${q.u}?p=${q.th}">${icon('book')}<span>${ok ? 'Repasar la teoría' : 'Estudia esta teoría para no volver a fallarlo'}: <b>${esc(ebUnitName(q.u))}</b></span>${icon('chevR', 'chev')}</a>` : ''}
         ${q.kind === 'cuest' ? `<div class="row small" style="margin-top:8px">${pg && pagesOf(q.t).length ? `<a href="#/resumenes/${q.t}/${pg}">${icon('book', 'chev')} Ver en el resumen (p. ${pg})</a>` : ''}${q.pg ? `<a href="#/temario/${TOP[q.t].n}/${q.pg[0]}">${icon('marker', 'chev')} Temario p. ${q.pg[0]}</a>` : ''}</div>` : ''}` : ''}
     </div>
     <div class="qactions"><button class="btn block" id="nextBtn" ${done ? '' : 'disabled'}>Siguiente ${icon('chevR')}</button>${q.gen ? '' : `<button class="btn ghost flagbtn ${S.q[q.id]?.pend ? 'on' : ''}" id="flagBtn" title="Marcar como fallada: te la volveré a preguntar">${icon('flag')}<span>${S.q[q.id]?.pend ? 'En falladas' : 'Marcar como fallada'}</span></button>`}<button class="btn ghost" id="endBtn">Terminar</button></div>
@@ -694,8 +694,8 @@ function openTheorySheet(u, pg) {
   closeTheorySheet(true);
   const el = document.createElement('div'); el.className = 'thsheet';
   el.innerHTML = `<div class="thsh-top"><button class="btn sm" data-back>${icon('chevL')} Volver a la pregunta</button><span class="small muted thsh-t">${esc(ebUnitName(u))}</span></div>
-    <div class="thsh-body"><article class="theory">${EBTH[u]}</article><button class="btn block" data-back style="margin:6px 0 24px">${icon('chevL')} Volver a la pregunta</button></div>`;
-  document.body.appendChild(el); document.body.classList.add('sheet-open');
+    <div class="thsh-body"><article class="theory hlable" data-hp="eng:${u}">${EBTH[u]}</article><button class="btn block" data-back style="margin:6px 0 24px">${icon('chevL')} Volver a la pregunta</button></div>`;
+  document.body.appendChild(el); document.body.classList.add('sheet-open'); Hl.paint(el.querySelector('.theory'));
   history.pushState({ thsheet: 1 }, '', location.href);
   el.querySelectorAll('[data-back]').forEach(b => b.onclick = () => history.back());
   const t = pg && el.querySelector('#pg' + pg);
@@ -1389,7 +1389,7 @@ function submitExam() {
     <p class="muted">✓ ${ok} · ✗ ${ko} (−${(ko * z.penalty).toFixed(2)}) · en blanco ${blank} · ${mmss(now() - z.start)}</p>
     <div class="tblwrap"><table class="tbl" style="max-width:520px;margin:0 auto"><tr><th>Tema</th><th>✓</th><th>✗</th><th>—</th></tr>${Object.entries(byT).map(([t, v]) => `<tr><td style="text-align:left">${esc(tname(t))}</td><td class="mono">${v.ok}</td><td class="mono">${v.ko}</td><td class="mono">${v.b}</td></tr>`).join('')}</table></div>
     <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="rev">${icon('eye')} Revisar respuestas</button><a class="btn ghost" href="${z.back}">Volver</a></div></div><div id="review"></div>`);
-  $('#rev').onclick = () => { $('#review').innerHTML = z.ids.map((id, i) => { const q = z.cache?.[id] || Q[id], a = z.ans[id]; return `<div class="card"><div class="small muted">${i + 1} · ${esc(q.src || '')}</div><div class="qtext" style="font-size:16px">${q.qhtml ? q.q : esc(q.q)}</div>${q.img ? `<img class="qimg" src="${q.img}" alt="">` : ''}${q.o.map((o, k) => `<div class="opt ${k === q.a ? 'ok' : k === a ? 'ko' : ''}" style="cursor:default"><span class="l">${L[k].toUpperCase()}</span><span>${o.length === 1 ? '' : esc(o)}</span></div>`).join('')}${a == null ? '<div class="small muted">En blanco</div>' : ''}${q.th && a !== q.a ? `<a class="thlink ko" href="#/ingles/teoria/${q.u}?p=${q.th}">${icon('book')}<span>Teoría: <b>${esc(ebUnitName(q.u))}</b> (pág. ${q.th})</span></a>` : ''}${q.r ? `<div class="rule ${a === q.a ? '' : 'open'}"><div class="rh">${icon('book')} Regla</div><div>${esc(q.r)}</div></div>` : ''}${q.x ? `<div class="warnbox">${icon('alert')}<div>${esc(q.x)}</div></div>` : ''}</div>`; }).join(''); };
+  $('#rev').onclick = () => { $('#review').innerHTML = z.ids.map((id, i) => { const q = z.cache?.[id] || Q[id], a = z.ans[id]; return `<div class="card"><div class="small muted">${i + 1} · ${esc(q.src || '')}</div><div class="qtext" style="font-size:16px">${q.qhtml ? q.q : esc(q.q)}</div>${q.img ? `<img class="qimg" src="${q.img}" alt="">` : ''}${q.o.map((o, k) => `<div class="opt ${k === q.a ? 'ok' : k === a ? 'ko' : ''}" style="cursor:default"><span class="l">${L[k].toUpperCase()}</span><span>${o.length === 1 ? '' : esc(o)}</span></div>`).join('')}${a == null ? '<div class="small muted">En blanco</div>' : ''}${q.th && a !== q.a ? `<a class="thlink ko" href="#/ingles/teoria/${q.u}?p=${q.th}">${icon('book')}<span>Teoría: <b>${esc(ebUnitName(q.u))}</b></span></a>` : ''}${q.r ? `<div class="rule ${a === q.a ? '' : 'open'}"><div class="rh">${icon('book')} Regla</div><div>${esc(q.r)}</div></div>` : ''}${q.x ? `<div class="warnbox">${icon('alert')}<div>${esc(q.x)}</div></div>` : ''}</div>`; }).join(''); };
 }
 
 /* ---------- Psicotécnicos (ejercicios generados, infinitos) ---------- */
@@ -1617,7 +1617,7 @@ const backBar = (href, label) => `<div class="backbar"><a class="btn ghost sm" h
 function ebTheory(u) {
   const qp = new URLSearchParams((location.hash.split('?')[1]) || ''); const goto = +qp.get('p') || 0;
   let title, sub;
-  if (EBU[u]) { const [kind, name] = EBU[u]; title = `Unit ${u} · ${name}`; sub = kind === 'Grammar' ? 'Gramática' : 'Vocabulario'; }
+  if (EBU[u]) { const [kind, name] = EBU[u]; title = name; sub = kind === 'Grammar' ? 'Gramática' : 'Vocabulario'; }
   else if (EBREF[u]) { title = EBREF[u][0]; sub = 'Referencia'; }
   if (!title || !EBTH[u]) { location.hash = '#/ingles'; return; }
   const cats = EBC.filter(c => c.units.includes(+u) || (c.ref || []).includes(u));
@@ -1627,7 +1627,8 @@ function ebTheory(u) {
   <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">${cats.map(c => `<a class="btn sec sm" href="#/ingles/c/${c.id}">${icon('play')} Practicar ${esc(c.name)}</a>`).join('')}</div>
   ${EBDR[u] ? drCard(u) : ''}
   ${isRef ? `<div class="thtools"><input id="thq" type="search" placeholder="Buscar en el listado…" autocomplete="off"><nav class="thnav"></nav></div>` : ''}
-  <article class="theory${isRef ? ' ref' : ''}">${EBTH[u]}</article>`);
+  <div class="rdwrap thwrap"><article class="theory hlable${isRef ? ' ref' : ''}" data-hp="eng:${u}">${EBTH[u]}</article><aside class="notes" data-np="eng:${u}"></aside></div>`);
+  Hl.mount();
   if (isRef) {
     const secs = [...document.querySelectorAll('.theory .bks')];
     const nav = document.querySelector('.thnav');
@@ -1641,17 +1642,23 @@ function ebTheory(u) {
         x.querySelectorAll('.bkc li').forEach(li => { const hit = !q || li.textContent.toLowerCase().includes(q); li.hidden = !hit; any = any || hit; });
         x.hidden = !any;
       });
+      Hl.repaint();
     });
   }
   if (goto) setTimeout(() => { const el = document.getElementById('pg' + goto); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
 }
 /* ---------- Tests de memorización de la teoría (objetivo: 0 fallos) ---------- */
 const drKey = (u, i) => `${u}#${i}`;
+// «Falladas alguna vez»: se guarda el texto de cada pregunta fallada (no su posición), por unidad
+const drItemId = (sec, it) => sec.k === 'cls' ? it.w : it.a;
+const drEver = u => new Set(S.dr[u + '#f']?.ids || []);
+const drEverKeys = u => { const ev = drEver(u); return (EBDR[u] || []).flatMap((sec, si) => sec.items.map((it, ii) => ev.has(drItemId(sec, it)) ? si + ':' + ii : null)).filter(Boolean); };
+function drAddEver(u, key) { const [si, ii] = key.split(':').map(Number), sec = EBDR[u][si], ev = drEver(u); ev.add(drItemId(sec, sec.items[ii])); S.dr[u + '#f'] = { ids: [...ev], u: now() }; save(); }
 const drMastered = u => !!(EBDR[u] && EBDR[u].length && EBDR[u].every((x, i) => S.dr[drKey(u, i)]?.best === 0));
 function drCard(u) {
   const secs = EBDR[u], n = secs.reduce((a, x) => a + x.items.length, 0), ok = secs.filter((x, i) => S.dr[drKey(u, i)]?.best === 0).length;
   return `<a class="card drcard ${drMastered(u) ? 'done' : ''}" href="#/ingles/memo/${u}"><div class="drico">${drMastered(u) ? '🏆' : '🧠'}</div>
-    <div style="flex:1;min-width:0"><b>Test de memorización</b><div class="small muted">${esc(secs[0].t)} · ${n} preguntas${ok === secs.length ? ' · 0 fallos ✓' : ''}</div>
+    <div style="flex:1;min-width:0"><b>Test de memorización</b><div class="small muted">${esc(secs[0].t)} · ${n} preguntas${ok === secs.length ? ' · 0 fallos ✓' : ''}${drEverKeys(u).length ? ` · ${drEverKeys(u).length} falladas alguna vez` : ''}</div>
     <div class="bar" style="margin-top:6px"><i style="width:${pct(ok, secs.length)}%"></i></div></div>${icon('chevR', 'chev')}</a>`;
 }
 let DZ = null;
@@ -1661,9 +1668,12 @@ function ebDrill(u) {
   const res = i => S.dr[drKey(u, i)];
   app(`${backBar('#/ingles/teoria/' + u, 'Teoría')}${head('Inglés · Memorizar', esc(ebUnitName(u)), 'Todo sale de la teoría de esta unidad. Lo que falles te lo vuelvo a preguntar hasta que lo aciertes. El objetivo es terminar con 0 fallos.')}
   ${drMastered(u) ? '<div class="card hl">🏆 <b>Dominado</b>: lo terminaste con 0 fallos.</div>' : ''}
+  ${drEverKeys(u).length ? `<div class="card flat small">${icon('flag')} Tienes <b>${drEverKeys(u).length}</b> preguntas falladas alguna vez en esta unidad. Repásalas solas con el botón de abajo. <a href="javascript:void 0" id="drEvClr">Vaciar lista</a></div>` : ''}
   <div class="card drsecs ${secs.length > 1 ? '' : 'one'}">${secs.map((x, i) => { const r = res(i); return `<label class="drsec"><input type="checkbox" value="${i}" checked><span class="drst"><b>${esc(x.t)}</b><span class="small muted">${x.items.length} preguntas${r ? ` · último intento: ${r.last} fallo${r.last === 1 ? '' : 's'}` : ''}</span></span>${r ? (r.best === 0 ? '<span class="pill ok">0 fallos ✓</span>' : `<span class="pill ko">mejor: ${r.best}</span>`) : '<span class="pill">sin hacer</span>'}</label>`; }).join('')}</div>
-  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="drGo">${icon('play')} Empezar</button>${secs.length > 1 ? `<button class="btn ghost" id="drPend">Solo las que no tengo a 0 fallos</button><button class="btn ghost" id="drAll">Marcar / desmarcar todo</button>` : ''}</div>`);
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="drGo">${icon('play')} Empezar</button>${drEverKeys(u).length ? `<button class="btn sec" id="drEv">${icon('repeat')} Repasar las falladas alguna vez (${drEverKeys(u).length})</button>` : ''}${secs.length > 1 ? `<button class="btn ghost" id="drPend">Solo las que no tengo a 0 fallos</button><button class="btn ghost" id="drAll">Marcar / desmarcar todo</button>` : ''}</div>`);
   const sel = () => $$('.drsec input').filter(x => x.checked).map(x => +x.value);
+  if ($('#drEv')) $('#drEv').onclick = () => drStart(u, secs.map((x, i) => i), drEverKeys(u));
+  if ($('#drEvClr')) $('#drEvClr').onclick = () => { if (confirm('¿Vaciar la lista de falladas alguna vez de esta unidad?')) { S.dr[u + '#f'] = { ids: [], u: now() }; save(); ebDrill(u); } };
   if (secs.length > 1) $('#drAll').onclick = () => { const on = sel().length !== secs.length; $$('.drsec input').forEach(x => x.checked = on); };
   $('#drGo').onclick = () => { const v = sel(); if (!v.length) return toast('Elige al menos una sección'); drStart(u, v); };
   if (secs.length > 1) $('#drPend').onclick = () => { const v = secs.map((x, i) => i).filter(i => res(i)?.best !== 0); if (!v.length) return toast('Ya tienes todas a 0 fallos 🏆'); drStart(u, v); };
@@ -1697,7 +1707,7 @@ function drCheck(choice) {
   else { z.pick = new Set([choice]); ok = choice === q.a; }
   z.res = ok ? 'ok' : 'ko';
   if (ok) { z.streak++; z.best = Math.max(z.best, z.streak); if (!z.queue.includes(q.key)) z.done++; }
-  else { z.streak = 0; z.fails.add(q.key); z.queue.splice(Math.min(3, z.queue.length), 0, q.key); }
+  else { z.streak = 0; z.fails.add(q.key); z.queue.splice(Math.min(3, z.queue.length), 0, q.key); drAddEver(z.u, q.key); }
   drRender(true);
   if (ok) z.auto = setTimeout(() => { if (DZ === z && z.res) drNext(); }, q.k === 'cls' && q.ans.length > 1 ? 1100 : 650);
 }
@@ -1751,9 +1761,10 @@ function drFinish() {
     ${!failed.length && !z.partial && drMastered(z.u) ? '<div class="pill ok" style="margin-top:10px">🏆 Unidad dominada</div>' : ''}
   </div>
   ${failed.length ? `<h2>Lo que has fallado</h2><div class="card">${failed.map(k => { const q = drQuestion(k); return `<div class="li" style="display:block"><div><b>${esc(q.prompt)}</b></div><div class="small">${q.k === 'cls' ? q.ans.map(i => esc(q.cats[i])).join(' · ') : esc(q.note || q.o[q.a])}</div><div class="small muted">${esc(q.sec.t)}</div></div>`; }).join('')}</div>` : ''}
-  <div class="row" style="gap:8px;flex-wrap:wrap">${failed.length ? `<button class="btn" id="drRe">${icon('repeat')} Repasar solo los fallados</button>` : ''}<button class="btn ${failed.length ? 'ghost' : ''}" id="drAgain">${icon('play')} Otra vez (para el récord)</button><a class="btn ghost" href="#/ingles/teoria/${z.u}">Volver a la teoría</a></div>`);
+  <div class="row" style="gap:8px;flex-wrap:wrap">${failed.length ? `<button class="btn" id="drRe">${icon('repeat')} Repasar solo los fallados</button>` : ''}${drEverKeys(z.u).length ? `<button class="btn ghost" id="drEv2">${icon('flag')} Falladas alguna vez (${drEverKeys(z.u).length})</button>` : ''}<button class="btn ${failed.length ? 'ghost' : ''}" id="drAgain">${icon('play')} Otra vez (para el récord)</button><a class="btn ghost" href="#/ingles/teoria/${z.u}">Volver a la teoría</a></div>`);
   if ($('#drRe')) $('#drRe').onclick = () => drStart(z.u, z.secIdx, failed);
   $('#drAgain').onclick = () => drStart(z.u, z.secIdx);
+  if ($('#drEv2')) $('#drEv2').onclick = () => drStart(z.u, EBDR[z.u].map((x, i) => i), drEverKeys(z.u));
 }
 // Categoría de inglés: teoría + práctica + simulacro
 function ebCat(c) {

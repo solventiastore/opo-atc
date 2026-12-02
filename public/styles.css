@@ -839,3 +839,5 @@ body.sheet-open{overflow:hidden}
 .drcats.two .drbtn{justify-content:center;font-size:18px;font-weight:700;padding:18px 12px}
 .drsecs.one input{display:none}
 .drsecs.one .drsec{cursor:default}
+.thwrap{max-width:1018px}
+.theory .bkpn{display:none}
