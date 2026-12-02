@@ -115,7 +115,7 @@ function psyTime(c, ms, ok) { if (!c || !(ms > 0)) return; ms = Math.min(ms, 15 
 const psyT = c => S.psy?.['t:' + c] || { n: 0, ok: 0, ms: 0, okms: 0 };
 const secs = ms => ms >= 60e3 ? `${Math.floor(ms / 60e3)} min ${Math.round(ms % 60e3 / 1000)} s` : `${(ms / 1000).toFixed(ms < 10e3 ? 1 : 0)} s`;
 const psyByType = id => PSYB.flatMap(b => b.items).filter(x => (x.c || 'otros') === id).map(x => x.id);
-// Libro Destination C1 & C2 (Macmillan): teoría por unidad (páginas del libro) y ejercicios convertidos a tipo test
+// Libro de inglés C1-C2: teoría por unidad (páginas del libro) y ejercicios convertidos a tipo test
 const EBU = { 1: ['Grammar', 'Present time', 6], 2: ['Vocabulary', 'Thinking and learning', 12], 3: ['Grammar', 'Past time', 22], 4: ['Vocabulary', 'Change and technology', 28], 5: ['Grammar', 'Future time', 38], 6: ['Vocabulary', 'Time and work', 44], 7: ['Grammar', 'Passives and causatives', 54], 8: ['Vocabulary', 'Movement and transport', 60], 9: ['Grammar', 'Modals and semi-modals', 70], 10: ['Vocabulary', 'Communication and the media', 76], 11: ['Grammar', 'Conditionals', 86], 12: ['Vocabulary', 'Chance and nature', 92], 13: ['Grammar', 'Unreal time', 106], 14: ['Vocabulary', 'Quantity and money', 112], 15: ['Grammar', 'Adjectives and adverbs', 122], 16: ['Vocabulary', 'Materials and the built environment', 128], 17: ['Grammar', 'Clauses', 138], 18: ['Vocabulary', 'Reactions and health', 144], 19: ['Grammar', 'Complex sentences', 154], 20: ['Vocabulary', 'Power and social issues', 160], 21: ['Grammar', 'Noun phrases', 170], 22: ['Vocabulary', 'Quality and the arts', 176], 23: ['Grammar', 'Verbal complements', 186], 24: ['Vocabulary', 'Relationships and people', 192], 25: ['Grammar', 'Reporting', 202], 26: ['Vocabulary', 'Preference and leisure activities', 208] };
 const EBREF = { tv: ['Topic vocabulary database', 224, 244], pv: ['Phrasal verbs database', 245, 250], pc: ['Phrases, patterns and collocations database', 251, 256], id: ['Idioms database', 257, 260], wf: ['Word formation database', 261, 264] };
 const VOCU = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26];
@@ -136,8 +136,8 @@ const EBC = [
   { id: 'report', name: 'Estilo indirecto', d: 'Reported speech y verbos de reporte', units: [25] },
   { id: 'wordform', name: 'Formación de palabras', d: 'Prefijos y sufijos: observe → observatory', units: VOCU, ref: ['wf'] },
 ];
-const EBK = (R.engBook || []); const EBTH = (R.engTheory || {});
-EBK.forEach(x => { Q[x.id] = { id: x.id, t: 'eng', kind: 'eng', sub: 'book', c: x.c, u: x.u, th: x.th, q: x.q, o: x.o, a: x.a, r: x.x, src: `Destination C1 & C2 · Unit ${x.u}` }; });
+const EBK = (R.engBook || []); const EBTH = (R.engTheory || {}); const EBDR = (R.engDrill || {});
+EBK.forEach(x => { Q[x.id] = { id: x.id, t: 'eng', kind: 'eng', sub: 'book', c: x.c, u: x.u, th: x.th, q: x.q, o: x.o, a: x.a, r: x.x, src: `Inglés · Unit ${x.u} · ${(EBU[x.u] || [])[1] || ''}` }; });
 const ebByCat = c => EBK.filter(x => x.c === c).map(x => x.id);
 const ebUnitName = u => EBU[u] ? `Unit ${u} · ${EBU[u][1]}` : (EBREF[u] || [u])[0];
 (D.words || []).forEach((w, i) => { Q['en-words-' + i] = { id: 'en-words-' + i, t: 'eng', sub: 'words', kind: 'eng', word: w, src: 'Exam English · CPE Vocabulary 2' }; });
@@ -181,13 +181,13 @@ const defaultSettings = () => ({
   penalty: 0.33, simMinutes: 50, examDate: '', planStart: '', planLen: 31,
   pages: { meteo: 20, ffhh: 20, carto: 14, nav: 18, aero: 8, fpl: 12, inst: 19, entorno: 3 }
 });
-const defaultState = () => ({ v: 2, q: {}, study: [], log: [], sims: [], ov: {}, pd: {}, rd: {}, ps: {}, psy: {}, hl: {}, pace: { r: [], q: [] }, settings: defaultSettings() });
+const defaultState = () => ({ v: 2, q: {}, study: [], log: [], sims: [], ov: {}, pd: {}, rd: {}, ps: {}, psy: {}, hl: {}, dr: {}, pace: { r: [], q: [] }, settings: defaultSettings() });
 let S = defaultState();
 function loadState() {
   let s = null; try { s = JSON.parse(localStorage.getItem(stateKey()) || 'null'); } catch (e) {}
   S = Object.assign(defaultState(), s || {});
   S.settings = Object.assign(defaultSettings(), S.settings || {});
-  ['pd', 'rd', 'ov', 'q', 'ps', 'psy', 'hl'].forEach(k => S[k] = S[k] || {});
+  ['pd', 'rd', 'ov', 'q', 'ps', 'psy', 'hl', 'dr'].forEach(k => S[k] = S[k] || {});
   // migración desde la versión anterior (un solo dispositivo)
   if (!S.migrated) {
     for (const k of ['enaire_v1', 'opo_state_local']) {
@@ -208,8 +208,8 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 function mergeState(a, b) {
   if (!b) return a;
   a.ps = a.ps || {}; a.psy = a.psy || {};
-  a.hl = a.hl || {};
-  for (const k of ['q', 'ov', 'pd', 'rd', 'ps', 'psy', 'hl']) for (const [id, r] of Object.entries(b[k] || {})) if (!a[k][id] || (r.u || 0) > (a[k][id].u || 0)) a[k][id] = r;
+  a.hl = a.hl || {}; a.dr = a.dr || {};
+  for (const k of ['q', 'ov', 'pd', 'rd', 'ps', 'psy', 'hl', 'dr']) for (const [id, r] of Object.entries(b[k] || {})) if (!a[k][id] || (r.u || 0) > (a[k][id].u || 0)) a[k][id] = r;
   for (const k of ['study', 'log', 'sims']) {
     const m = new Map((a[k] || []).map(x => [x.id, x]));
     for (const x of (b[k] || [])) { const y = m.get(x.id); if (!y) m.set(x.id, x); else if ((x.u || 0) > (y.u || 0)) m.set(x.id, x); else if (k === 'study' && x.ids) { y.ids = [...new Set([...y.ids, ...x.ids])]; } }
@@ -688,7 +688,30 @@ function renderQuiz(anim) {
   if (!anim) window.scrollTo(0, 0);
   else { const f = $('.fb'); if (f && f.getBoundingClientRect().bottom > innerHeight - 140) window.scrollBy({ top: f.getBoundingClientRect().bottom - innerHeight + 160, behavior: 'smooth' }); }
 }
+// Teoría en un panel sobre el test: al cerrarlo vuelves a la misma pregunta
+function openTheorySheet(u, pg) {
+  if (!EBTH[u]) return false;
+  closeTheorySheet(true);
+  const el = document.createElement('div'); el.className = 'thsheet';
+  el.innerHTML = `<div class="thsh-top"><button class="btn sm" data-back>${icon('chevL')} Volver a la pregunta</button><span class="small muted thsh-t">${esc(ebUnitName(u))}</span></div>
+    <div class="thsh-body"><article class="theory">${EBTH[u]}</article><button class="btn block" data-back style="margin:6px 0 24px">${icon('chevL')} Volver a la pregunta</button></div>`;
+  document.body.appendChild(el); document.body.classList.add('sheet-open');
+  history.pushState({ thsheet: 1 }, '', location.href);
+  el.querySelectorAll('[data-back]').forEach(b => b.onclick = () => history.back());
+  const t = pg && el.querySelector('#pg' + pg);
+  if (t) { requestAnimationFrame(() => { el.querySelector('.thsh-body').scrollTop = t.offsetTop - 8; }); }
+  return true;
+}
+function closeTheorySheet(silent) { const el = $('.thsheet'); if (el) el.remove(); document.body.classList.remove('sheet-open'); }
+window.addEventListener('popstate', () => { if ($('.thsheet')) closeTheorySheet(); });
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a.thlink'); if (!a) return;
+  const m = (a.getAttribute('href') || '').match(/#\/ingles\/teoria\/([^?]+)(?:\?p=(\d+))?/);
+  if (m && (QZ && !QZ.finished || EXZ) && openTheorySheet(m[1], +m[2] || 0)) e.preventDefault();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.thsheet')) history.back(); });
 document.addEventListener('keydown', e => {
+  if (document.body.classList.contains('sheet-open')) return;
   if (!QZ || QZ.finished || !QZ.cur || (EXZ && !EXZ.done)) return;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
   const k = e.key.toLowerCase();
@@ -1553,6 +1576,7 @@ function psyEnd() {
 /* ---------- Inglés ---------- */
 routes['ingles'] = (args = []) => {
   if (has('ingles') && args[0] === 'teoria') return ebTheory(args[1]);
+  if (has('ingles') && args[0] === 'memo') return ebDrill(args[1]);
   if (has('ingles') && args[0] === 'c') return ebCat(args[1]);
   if (!has('ingles')) return locked('ingles', 'Inglés', 'El inglés está en los planes Teoría + Inglés y Completo: preguntas tipo examen de ENAIRE con la regla gramatical explicada después de cada respuesta.');
   const ids = s => Object.values(Q).filter(q => q.kind === 'eng' && q.sub === s).map(q => q.id);
@@ -1569,7 +1593,7 @@ routes['ingles'] = (args = []) => {
   const ebCard = c => { const ids = ebByCat(c.id), seen = ids.filter(id => rec(id).n).length, ok = ids.filter(id => rec(id).last === 1).length;
     return `<a class="card flat psyb ${c.top ? 'psytop' : ''}" href="#/ingles/c/${c.id}" style="color:inherit"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b>${c.top ? ` <span class="pill amber">${c.pct} % del examen</span>` : ''}<div class="small muted">${esc(c.d)}</div>
       <div class="small muted" style="margin-top:6px">${ids.length ? `${ids.length} preguntas tipo test` : 'Teoría · ejercicios en preparación'}${seen ? ` · ${pct(seen, ids.length)} % hecho · ${pct(ok, seen)} % acierto` : ''}</div></div>${icon('chevR', 'chev')}</div></a>`; };
-  const ebBlock = `<h2>Lo que más cae</h2><p class="small muted" style="margin-top:-6px">Teoría y ejercicios tipo test del libro Destination C1 &amp; C2, ordenados por lo que más pregunta ENAIRE. Si fallas, te enlaza a la teoría exacta.</p>
+  const ebBlock = `<h2>Lo que más cae</h2><p class="small muted" style="margin-top:-6px">Teoría y ejercicios tipo test, ordenados por lo que más pregunta ENAIRE. Si fallas, te enlaza a la teoría exacta.</p>
   <div class="grid g2">${EBC.filter(c => c.top).map(ebCard).join('')}</div>
   <h2>Resto de gramática</h2><div class="grid g2">${EBC.filter(c => !c.top).map(ebCard).join('')}</div>
   <h2>Exámenes oficiales y otras prácticas</h2>`;
@@ -1588,6 +1612,8 @@ routes['ingles'] = (args = []) => {
 };
 
 // Teoría del libro: páginas de una unidad o de una base de datos de referencia
+let EB_FROM = '';
+const backBar = (href, label) => `<div class="backbar"><a class="btn ghost sm" href="${href}">${icon('chevL')} ${esc(label)}</a></div>`;
 function ebTheory(u) {
   const qp = new URLSearchParams((location.hash.split('?')[1]) || ''); const goto = +qp.get('p') || 0;
   let title, sub;
@@ -1596,8 +1622,10 @@ function ebTheory(u) {
   if (!title || !EBTH[u]) { location.hash = '#/ingles'; return; }
   const cats = EBC.filter(c => c.units.includes(+u) || (c.ref || []).includes(u));
   const isRef = !!EBREF[u];
-  app(`${head('Inglés · Teoría', esc(title), `Destination C1 &amp; C2 · ${sub}`)}
+  const from = EB_FROM && EB_FROM.startsWith('#/ingles/c/') ? EB_FROM : '#/ingles';
+  app(`${backBar(from, from === '#/ingles' ? 'Inglés' : (EBC.find(c => '#/ingles/c/' + c.id === from) || {}).name || 'Volver')}${head('Inglés · Teoría', esc(title), sub)}
   <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">${cats.map(c => `<a class="btn sec sm" href="#/ingles/c/${c.id}">${icon('play')} Practicar ${esc(c.name)}</a>`).join('')}</div>
+  ${EBDR[u] ? drCard(u) : ''}
   ${isRef ? `<div class="thtools"><input id="thq" type="search" placeholder="Buscar en el listado…" autocomplete="off"><nav class="thnav"></nav></div>` : ''}
   <article class="theory${isRef ? ' ref' : ''}">${EBTH[u]}</article>`);
   if (isRef) {
@@ -1617,13 +1645,124 @@ function ebTheory(u) {
   }
   if (goto) setTimeout(() => { const el = document.getElementById('pg' + goto); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
 }
+/* ---------- Tests de memorización de la teoría (objetivo: 0 fallos) ---------- */
+const drKey = (u, i) => `${u}|${i}`;
+const drMastered = u => !!(EBDR[u] && EBDR[u].length && EBDR[u].every((x, i) => S.dr[drKey(u, i)]?.best === 0));
+function drCard(u) {
+  const secs = EBDR[u], n = secs.reduce((a, x) => a + x.items.length, 0), ok = secs.filter((x, i) => S.dr[drKey(u, i)]?.best === 0).length;
+  return `<a class="card drcard ${drMastered(u) ? 'done' : ''}" href="#/ingles/memo/${u}"><div class="drico">${drMastered(u) ? '🏆' : '🧠'}</div>
+    <div style="flex:1;min-width:0"><b>Test de memorización</b><div class="small muted">${n} preguntas sacadas de esta teoría · ${ok}/${secs.length} secciones a 0 fallos</div>
+    <div class="bar" style="margin-top:6px"><i style="width:${pct(ok, secs.length)}%"></i></div></div>${icon('chevR', 'chev')}</a>`;
+}
+let DZ = null;
+function ebDrill(u) {
+  const secs = EBDR[u]; if (!secs) { location.hash = '#/ingles/teoria/' + u; return; }
+  if (DZ && DZ.u === u && !DZ.over) return drRender();
+  const res = i => S.dr[drKey(u, i)];
+  app(`${backBar('#/ingles/teoria/' + u, 'Teoría')}${head('Inglés · Memorizar', esc(ebUnitName(u)), 'Todo sale de la teoría de esta unidad. Lo que falles te lo vuelvo a preguntar hasta que lo aciertes. El objetivo es terminar con 0 fallos.')}
+  ${drMastered(u) ? '<div class="card hl">🏆 <b>Unidad dominada</b>: todas las secciones terminadas con 0 fallos.</div>' : ''}
+  <div class="card drsecs">${secs.map((x, i) => { const r = res(i); return `<label class="drsec"><input type="checkbox" value="${i}" checked><span class="drst"><b>${esc(x.t)}</b><span class="small muted">${x.items.length} preguntas${r ? ` · último intento: ${r.last} fallo${r.last === 1 ? '' : 's'}` : ''}</span></span>${r ? (r.best === 0 ? '<span class="pill ok">0 fallos ✓</span>' : `<span class="pill ko">mejor: ${r.best}</span>`) : '<span class="pill">sin hacer</span>'}</label>`; }).join('')}</div>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="drGo">${icon('play')} Empezar</button><button class="btn ghost" id="drPend">Solo las que no tengo a 0 fallos</button><button class="btn ghost" id="drAll">Marcar / desmarcar todo</button></div>`);
+  const sel = () => $$('.drsec input').filter(x => x.checked).map(x => +x.value);
+  $('#drAll').onclick = () => { const on = sel().length !== secs.length; $$('.drsec input').forEach(x => x.checked = on); };
+  $('#drGo').onclick = () => { const v = sel(); if (!v.length) return toast('Elige al menos una sección'); drStart(u, v); };
+  $('#drPend').onclick = () => { const v = secs.map((x, i) => i).filter(i => res(i)?.best !== 0); if (!v.length) return toast('Ya tienes todas a 0 fallos 🏆'); drStart(u, v); };
+}
+function drStart(u, secIdx, only) {
+  const items = only || secIdx.flatMap(si => EBDR[u][si].items.map((x, ii) => si + ':' + ii));
+  DZ = { u, secIdx, partial: !!only, queue: shuffle(items), total: items.length, done: 0, fails: new Set(), seen: new Set(), streak: 0, best: 0, cur: null, over: false };
+  drNext();
+}
+function drQuestion(key) {
+  const [si, ii] = key.split(':').map(Number), sec = EBDR[DZ.u][si], it = sec.items[ii];
+  if (sec.k === 'cls') return { key, sec, k: 'cls', prompt: it.w, cats: sec.cats, ans: it.a };
+  if (sec.k === 'wf') {
+    const form = it.f[Math.floor(Math.random() * it.f.length)];
+    const others = shuffle(sec.items.filter(o => o !== it)).map(o => o.f[Math.floor(Math.random() * o.f.length)]).filter(f => !it.f.includes(f));
+    const o = shuffle([form, ...[...new Set(others)].slice(0, 3)]);
+    return { key, sec, k: 'mc', prompt: `Familia de «${it.r}»`, o, a: o.indexOf(form), note: `Familia de «${it.r}»: ${it.f.join(', ')}` };
+  }
+  const pool = [...new Set(sec.items.map(x => x.a).filter(a => a !== it.a))];
+  const o = shuffle([it.a, ...shuffle(pool).slice(0, 3)]);
+  return { key, sec, k: 'mc', prompt: it.q, o, a: o.indexOf(it.a) };
+}
+function drNext() {
+  const z = DZ; if (!z.queue.length) return drFinish();
+  z.cur = drQuestion(z.queue.shift()); z.pick = new Set(); z.res = null; drRender();
+}
+function drCheck(choice) {
+  const z = DZ, q = z.cur; if (z.res) return;
+  let ok;
+  if (q.k === 'cls') { const want = new Set(q.ans); ok = want.size === z.pick.size && [...want].every(x => z.pick.has(x)); }
+  else { z.pick = new Set([choice]); ok = choice === q.a; }
+  z.res = ok ? 'ok' : 'ko';
+  if (ok) { z.streak++; z.best = Math.max(z.best, z.streak); if (!z.queue.includes(q.key)) z.done++; }
+  else { z.streak = 0; z.fails.add(q.key); z.queue.splice(Math.min(3, z.queue.length), 0, q.key); }
+  drRender(true);
+  if (ok) z.auto = setTimeout(() => { if (DZ === z && z.res) drNext(); }, q.k === 'cls' && q.ans.length > 1 ? 1100 : 650);
+}
+function drRender(anim) {
+  const z = DZ, q = z.cur; if (!q) return;
+  const fb = z.res, isCls = q.k === 'cls';
+  const optCls = i => {
+    if (!fb) return z.pick.has(i) ? 'on' : '';
+    const right = isCls ? q.ans.includes(i) : i === q.a, picked = z.pick.has(i);
+    return right ? 'ok' : picked ? 'ko' : 'dim';
+  };
+  app(`<div class="qtop"><a class="btn ghost sm" href="#/ingles/teoria/${z.u}" id="drQuit">${icon('chevL')}</a><div class="bar"><i style="width:${pct(z.done, z.total)}%"></i></div><span class="mono small muted">${z.done}/${z.total}</span>
+    <span class="pill ko" title="Preguntas falladas (distintas)">✗ ${z.fails.size}</span>${z.streak >= 3 ? `<span class="pill amber drstreak">🔥 ${z.streak}</span>` : ''}</div>
+  <div class="card drq ${fb === 'ko' && anim ? 'shake' : ''} ${fb === 'ok' && anim ? 'drpop' : ''}">
+    <div class="small muted drsect">${esc(q.sec.t)}</div>
+    <div class="small muted">${esc(q.sec.h || '')}</div>
+    <div class="drprompt ${q.prompt.length > 90 ? 'long' : ''}">${esc(q.prompt)}</div>
+    <div class="${isCls ? 'drcats' : 'drmc'}">${(isCls ? q.cats : q.o).map((t, i) => `<button class="drbtn ${optCls(i)}" data-i="${i}" ${fb ? 'disabled' : ''}><span class="k">${i + 1}</span><span>${esc(t)}</span></button>`).join('')}</div>
+    ${isCls && !fb ? `<button class="btn block" id="drChk" ${z.pick.size ? '' : 'disabled'}>Comprobar</button>` : ''}
+    ${fb === 'ok' ? `<div class="fb ok">${icon('check')}<div>¡Bien!</div></div>` : ''}
+    ${fb === 'ko' ? `<div class="fb ko">${icon('x')}<div>${isCls ? `Va con: <b>${q.ans.map(i => esc(q.cats[i])).join('</b> y <b>')}</b>` : `La buena: <b>${esc(q.o[q.a])}</b>`}${q.note ? `<div class="small" style="margin-top:4px">${esc(q.note)}</div>` : ''}<div class="small muted" style="margin-top:4px">Te la vuelvo a preguntar en un momento.</div></div></div>
+      <button class="btn block" id="drNx">Siguiente ${icon('chevR')}</button>` : ''}
+  </div>
+  <div class="kbd">Teclado: ${isCls ? '1-' + q.cats.length + ' para marcar · Enter para comprobar' : '1-' + q.o.length + ' para responder'} · Enter para seguir</div>`);
+  $$('.drbtn').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (isCls) { z.pick.has(i) ? z.pick.delete(i) : z.pick.add(i); drRender(); } else drCheck(i); });
+  if ($('#drChk')) $('#drChk').onclick = () => drCheck();
+  if ($('#drNx')) $('#drNx').onclick = drNext;
+  $('#drQuit').onclick = e => { clearTimeout(z.auto); DZ = null; };
+}
+document.addEventListener('keydown', e => {
+  if (!DZ || DZ.over || !DZ.cur || !location.hash.startsWith('#/ingles/memo/')) return;
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  const z = DZ, q = z.cur, n = q.k === 'cls' ? q.cats.length : q.o.length;
+  if (/^[1-9]$/.test(e.key) && +e.key <= n && !z.res) { const i = +e.key - 1; if (q.k === 'cls') { z.pick.has(i) ? z.pick.delete(i) : z.pick.add(i); drRender(); } else drCheck(i); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (!z.res && q.k === 'cls' && z.pick.size) drCheck(); else if (z.res) { clearTimeout(z.auto); drNext(); } }
+});
+if (location.hostname === 'localhost') window.__opo = { dz: () => DZ, qz: () => QZ, S: () => S };
+function drFinish() {
+  const z = DZ; z.over = true; const secs = EBDR[z.u];
+  if (!z.partial) z.secIdx.forEach(si => {
+    const f = [...z.fails].filter(k => +k.split(':')[0] === si).length, k = drKey(z.u, si), prev = S.dr[k];
+    S.dr[k] = { best: prev ? Math.min(prev.best, f) : f, last: f, n: (prev?.n || 0) + 1, u: now() };
+  });
+  save();
+  const failed = [...z.fails];
+  app(`${backBar('#/ingles/teoria/' + z.u, 'Teoría')}
+  <div class="card drend ${failed.length ? '' : 'perfect'}">
+    <div class="drbig">${failed.length ? '💪' : '🏆'}</div>
+    <h2 style="margin:4px 0">${failed.length ? `${failed.length} fallo${failed.length === 1 ? '' : 's'}` : '¡0 fallos!'}</h2>
+    <div class="muted">${z.total} preguntas · mejor racha 🔥 ${z.best}${z.partial ? ' · repaso de falladas (no cuenta para el récord)' : ''}</div>
+    ${!failed.length && !z.partial && drMastered(z.u) ? '<div class="pill ok" style="margin-top:10px">🏆 Unidad dominada</div>' : ''}
+  </div>
+  ${failed.length ? `<h2>Lo que has fallado</h2><div class="card">${failed.map(k => { const q = drQuestion(k); return `<div class="li" style="display:block"><div><b>${esc(q.prompt)}</b></div><div class="small">${q.k === 'cls' ? q.ans.map(i => esc(q.cats[i])).join(' · ') : esc(q.note || q.o[q.a])}</div><div class="small muted">${esc(q.sec.t)}</div></div>`; }).join('')}</div>` : ''}
+  <div class="row" style="gap:8px;flex-wrap:wrap">${failed.length ? `<button class="btn" id="drRe">${icon('repeat')} Repasar solo los fallados</button>` : ''}<button class="btn ${failed.length ? 'ghost' : ''}" id="drAgain">${icon('play')} Otra vez (para el récord)</button><a class="btn ghost" href="#/ingles/teoria/${z.u}">Volver a la teoría</a></div>`);
+  if ($('#drRe')) $('#drRe').onclick = () => drStart(z.u, z.secIdx, failed);
+  $('#drAgain').onclick = () => drStart(z.u, z.secIdx);
+}
 // Categoría de inglés: teoría + práctica + simulacro
 function ebCat(c) {
   const cat = EBC.find(x => x.id === c); if (!cat) { location.hash = '#/ingles'; return; }
   const ids = ebByCat(c), seen = ids.filter(id => rec(id).n).length, okN = ids.filter(id => rec(id).last === 1).length;
   const units = [...new Set(cat.units)];
   const fails = ids.filter(id => S.q[id]?.pend).length;
-  app(`${head('Inglés', esc(cat.name), esc(cat.d))}
+  EB_FROM = location.hash;
+  app(`${backBar('#/ingles', 'Inglés')}${head('Inglés', esc(cat.name), esc(cat.d))}
   ${cat.top ? `<div class="card flat small" style="border-color:rgba(245,158,11,.45)">${icon('flame')} Supone aproximadamente el <b>${cat.pct} %</b> de las preguntas de inglés de ENAIRE.</div>` : ''}
   <div class="card hl"><div class="row" style="gap:22px;flex-wrap:wrap">
     <div><div class="v mono" style="font-size:26px;font-weight:800">${ids.length}</div><div class="small muted">preguntas tipo test</div></div>
@@ -1634,7 +1773,7 @@ function ebCat(c) {
     <button class="card flat psymode" id="eSim" ${ids.length ? '' : 'disabled'}><b>${icon('clock')} Simulacro</b><div class="small muted">20 preguntas · 25 min · como el examen de ENAIRE (aprobado con 10)</div></button>
   </div>
   <h2>Teoría</h2>
-  <div class="card">${units.map(u => { const n = EBK.filter(x => x.u === u && x.c === c).length; return `<a class="li srcrow" href="#/ingles/teoria/${u}" style="color:inherit">${icon('book')}<span>${esc(ebUnitName(u))}</span><span class="spacer"></span><span class="small muted">${n ? n + ' preg.' : ''}</span>${icon('chevR', 'chev')}</a>`; }).join('')}
+  <div class="card">${units.map(u => { const n = EBK.filter(x => x.u === u && x.c === c).length; return `<a class="li srcrow" href="#/ingles/teoria/${u}" style="color:inherit">${icon('book')}<span>${esc(ebUnitName(u))}${drMastered(u) ? ' <span class="pill ok">🏆 dominada</span>' : ''}</span><span class="spacer"></span><span class="small muted">${n ? n + ' preg.' : ''}</span>${icon('chevR', 'chev')}</a>`; }).join('')}
   ${(cat.ref || []).map(r => `<a class="li srcrow" href="#/ingles/teoria/${r}" style="color:inherit">${icon('layers')}<span>${esc(EBREF[r][0])} <span class="small muted">(listado de referencia)</span></span><span class="spacer"></span>${icon('chevR', 'chev')}</a>`).join('')}</div>`);
   const back = '#/ingles/c/' + c;
   const fresh = () => { const nw = shuffle(ids.filter(id => !rec(id).n)), old = ids.filter(id => rec(id).n).sort((a, b) => (rec(a).t || 0) - (rec(b).t || 0)); return nw.concat(old); };
