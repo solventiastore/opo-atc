@@ -835,3 +835,5 @@ body.sheet-open{overflow:hidden}
 .drend.perfect{border-color:rgba(52,211,153,.5);background:linear-gradient(135deg,rgba(52,211,153,.12),rgba(29,78,216,.06))}
 .drbig{font-size:54px;line-height:1}
 @media(max-width:640px){.drprompt{font-size:22px}.drcats{grid-template-columns:1fr}}
+.drcats.two{grid-template-columns:1fr 1fr!important}
+.drcats.two .drbtn{justify-content:center;font-size:18px;font-weight:700;padding:18px 12px}

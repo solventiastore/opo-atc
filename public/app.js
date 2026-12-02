@@ -1675,7 +1675,7 @@ function drStart(u, secIdx, only) {
 }
 function drQuestion(key) {
   const [si, ii] = key.split(':').map(Number), sec = EBDR[DZ.u][si], it = sec.items[ii];
-  if (sec.k === 'cls') return { key, sec, k: 'cls', prompt: it.w, cats: sec.cats, ans: it.a };
+  if (sec.k === 'cls') return { key, sec, k: 'cls', one: !!sec.one, prompt: it.w, cats: sec.cats, ans: it.a };
   if (sec.k === 'wf') {
     const form = it.f[Math.floor(Math.random() * it.f.length)];
     const others = shuffle(sec.items.filter(o => o !== it)).map(o => o.f[Math.floor(Math.random() * o.f.length)]).filter(f => !it.f.includes(f));
@@ -1703,7 +1703,7 @@ function drCheck(choice) {
 }
 function drRender(anim) {
   const z = DZ, q = z.cur; if (!q) return;
-  const fb = z.res, isCls = q.k === 'cls';
+  const fb = z.res, isCls = q.k === 'cls', multi = isCls && !q.one;
   const optCls = i => {
     if (!fb) return z.pick.has(i) ? 'on' : '';
     const right = isCls ? q.ans.includes(i) : i === q.a, picked = z.pick.has(i);
@@ -1715,14 +1715,14 @@ function drRender(anim) {
     <div class="small muted drsect">${esc(q.sec.t)}</div>
     <div class="small muted">${esc(q.sec.h || '')}</div>
     <div class="drprompt ${q.prompt.length > 90 ? 'long' : ''}">${esc(q.prompt)}</div>
-    <div class="${isCls ? 'drcats' : 'drmc'}">${(isCls ? q.cats : q.o).map((t, i) => `<button class="drbtn ${optCls(i)}" data-i="${i}" ${fb ? 'disabled' : ''}><span class="k">${i + 1}</span><span>${esc(t)}</span></button>`).join('')}</div>
-    ${isCls && !fb ? `<button class="btn block" id="drChk" ${z.pick.size ? '' : 'disabled'}>Comprobar</button>` : ''}
+    <div class="${isCls ? 'drcats' : 'drmc'}${q.one ? ' two' : ''}">${(isCls ? q.cats : q.o).map((t, i) => `<button class="drbtn ${optCls(i)}" data-i="${i}" ${fb ? 'disabled' : ''}><span class="k">${i + 1}</span><span>${esc(t)}</span></button>`).join('')}</div>
+    ${multi && !fb ? `<button class="btn block" id="drChk" ${z.pick.size ? '' : 'disabled'}>Comprobar</button>` : ''}
     ${fb === 'ok' ? `<div class="fb ok">${icon('check')}<div>¡Bien!</div></div>` : ''}
     ${fb === 'ko' ? `<div class="fb ko">${icon('x')}<div>${isCls ? `Va con: <b>${q.ans.map(i => esc(q.cats[i])).join('</b> y <b>')}</b>` : `La buena: <b>${esc(q.o[q.a])}</b>`}${q.note ? `<div class="small" style="margin-top:4px">${esc(q.note)}</div>` : ''}<div class="small muted" style="margin-top:4px">Te la vuelvo a preguntar en un momento.</div></div></div>
       <button class="btn block" id="drNx">Siguiente ${icon('chevR')}</button>` : ''}
   </div>
-  <div class="kbd">Teclado: ${isCls ? '1-' + q.cats.length + ' para marcar · Enter para comprobar' : '1-' + q.o.length + ' para responder'} · Enter para seguir</div>`);
-  $$('.drbtn').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (isCls) { z.pick.has(i) ? z.pick.delete(i) : z.pick.add(i); drRender(); } else drCheck(i); });
+  <div class="kbd">Teclado: ${multi ? '1-' + q.cats.length + ' para marcar · Enter para comprobar' : '1-' + (isCls ? q.cats.length : q.o.length) + ' para responder'} · Enter para seguir</div>`);
+  $$('.drbtn').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (multi) { z.pick.has(i) ? z.pick.delete(i) : z.pick.add(i); drRender(); } else if (isCls) { z.pick = new Set([i]); drCheck(); } else drCheck(i); });
   if ($('#drChk')) $('#drChk').onclick = () => drCheck();
   if ($('#drNx')) $('#drNx').onclick = drNext;
   $('#drQuit').onclick = e => { clearTimeout(z.auto); DZ = null; };
@@ -1731,7 +1731,7 @@ document.addEventListener('keydown', e => {
   if (!DZ || DZ.over || !DZ.cur || !location.hash.startsWith('#/ingles/memo/')) return;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
   const z = DZ, q = z.cur, n = q.k === 'cls' ? q.cats.length : q.o.length;
-  if (/^[1-9]$/.test(e.key) && +e.key <= n && !z.res) { const i = +e.key - 1; if (q.k === 'cls') { z.pick.has(i) ? z.pick.delete(i) : z.pick.add(i); drRender(); } else drCheck(i); }
+  if (/^[1-9]$/.test(e.key) && +e.key <= n && !z.res) { const i = +e.key - 1; if (q.k === 'cls' && !q.one) { z.pick.has(i) ? z.pick.delete(i) : z.pick.add(i); drRender(); } else if (q.k === 'cls') { z.pick = new Set([i]); drCheck(); } else drCheck(i); }
   else if (e.key === 'Enter') { e.preventDefault(); if (!z.res && q.k === 'cls' && z.pick.size) drCheck(); else if (z.res) { clearTimeout(z.auto); drNext(); } }
 });
 if (location.hostname === 'localhost') window.__opo = { dz: () => DZ, qz: () => QZ, S: () => S };
