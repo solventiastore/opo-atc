@@ -1646,12 +1646,12 @@ function ebTheory(u) {
   if (goto) setTimeout(() => { const el = document.getElementById('pg' + goto); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
 }
 /* ---------- Tests de memorización de la teoría (objetivo: 0 fallos) ---------- */
-const drKey = (u, i) => `${u}|${i}`;
+const drKey = (u, i) => `${u}#${i}`;
 const drMastered = u => !!(EBDR[u] && EBDR[u].length && EBDR[u].every((x, i) => S.dr[drKey(u, i)]?.best === 0));
 function drCard(u) {
   const secs = EBDR[u], n = secs.reduce((a, x) => a + x.items.length, 0), ok = secs.filter((x, i) => S.dr[drKey(u, i)]?.best === 0).length;
   return `<a class="card drcard ${drMastered(u) ? 'done' : ''}" href="#/ingles/memo/${u}"><div class="drico">${drMastered(u) ? '🏆' : '🧠'}</div>
-    <div style="flex:1;min-width:0"><b>Test de memorización</b><div class="small muted">${n} preguntas sacadas de esta teoría · ${ok}/${secs.length} secciones a 0 fallos</div>
+    <div style="flex:1;min-width:0"><b>Test de memorización</b><div class="small muted">${esc(secs[0].t)} · ${n} preguntas${ok === secs.length ? ' · 0 fallos ✓' : ''}</div>
     <div class="bar" style="margin-top:6px"><i style="width:${pct(ok, secs.length)}%"></i></div></div>${icon('chevR', 'chev')}</a>`;
 }
 let DZ = null;
@@ -1660,13 +1660,13 @@ function ebDrill(u) {
   if (DZ && DZ.u === u && !DZ.over) return drRender();
   const res = i => S.dr[drKey(u, i)];
   app(`${backBar('#/ingles/teoria/' + u, 'Teoría')}${head('Inglés · Memorizar', esc(ebUnitName(u)), 'Todo sale de la teoría de esta unidad. Lo que falles te lo vuelvo a preguntar hasta que lo aciertes. El objetivo es terminar con 0 fallos.')}
-  ${drMastered(u) ? '<div class="card hl">🏆 <b>Unidad dominada</b>: todas las secciones terminadas con 0 fallos.</div>' : ''}
-  <div class="card drsecs">${secs.map((x, i) => { const r = res(i); return `<label class="drsec"><input type="checkbox" value="${i}" checked><span class="drst"><b>${esc(x.t)}</b><span class="small muted">${x.items.length} preguntas${r ? ` · último intento: ${r.last} fallo${r.last === 1 ? '' : 's'}` : ''}</span></span>${r ? (r.best === 0 ? '<span class="pill ok">0 fallos ✓</span>' : `<span class="pill ko">mejor: ${r.best}</span>`) : '<span class="pill">sin hacer</span>'}</label>`; }).join('')}</div>
-  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="drGo">${icon('play')} Empezar</button><button class="btn ghost" id="drPend">Solo las que no tengo a 0 fallos</button><button class="btn ghost" id="drAll">Marcar / desmarcar todo</button></div>`);
+  ${drMastered(u) ? '<div class="card hl">🏆 <b>Dominado</b>: lo terminaste con 0 fallos.</div>' : ''}
+  <div class="card drsecs ${secs.length > 1 ? '' : 'one'}">${secs.map((x, i) => { const r = res(i); return `<label class="drsec"><input type="checkbox" value="${i}" checked><span class="drst"><b>${esc(x.t)}</b><span class="small muted">${x.items.length} preguntas${r ? ` · último intento: ${r.last} fallo${r.last === 1 ? '' : 's'}` : ''}</span></span>${r ? (r.best === 0 ? '<span class="pill ok">0 fallos ✓</span>' : `<span class="pill ko">mejor: ${r.best}</span>`) : '<span class="pill">sin hacer</span>'}</label>`; }).join('')}</div>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="drGo">${icon('play')} Empezar</button>${secs.length > 1 ? `<button class="btn ghost" id="drPend">Solo las que no tengo a 0 fallos</button><button class="btn ghost" id="drAll">Marcar / desmarcar todo</button>` : ''}</div>`);
   const sel = () => $$('.drsec input').filter(x => x.checked).map(x => +x.value);
-  $('#drAll').onclick = () => { const on = sel().length !== secs.length; $$('.drsec input').forEach(x => x.checked = on); };
+  if (secs.length > 1) $('#drAll').onclick = () => { const on = sel().length !== secs.length; $$('.drsec input').forEach(x => x.checked = on); };
   $('#drGo').onclick = () => { const v = sel(); if (!v.length) return toast('Elige al menos una sección'); drStart(u, v); };
-  $('#drPend').onclick = () => { const v = secs.map((x, i) => i).filter(i => res(i)?.best !== 0); if (!v.length) return toast('Ya tienes todas a 0 fallos 🏆'); drStart(u, v); };
+  if (secs.length > 1) $('#drPend').onclick = () => { const v = secs.map((x, i) => i).filter(i => res(i)?.best !== 0); if (!v.length) return toast('Ya tienes todas a 0 fallos 🏆'); drStart(u, v); };
 }
 function drStart(u, secIdx, only) {
   const items = only || secIdx.flatMap(si => EBDR[u][si].items.map((x, ii) => si + ':' + ii));
