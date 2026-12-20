@@ -137,7 +137,7 @@ const EBC = [
   { id: 'wordform', name: 'Formación de palabras', d: 'Prefijos y sufijos: observe → observatory', units: VOCU, ref: ['wf'] },
 ];
 const EBK = (R.engBook || []); const EBTH = (R.engTheory || {}); const EBDR = (R.engDrill || {});
-EBK.forEach(x => { Q[x.id] = { id: x.id, t: 'eng', kind: 'eng', sub: 'book', c: x.c, u: x.u, th: x.th, q: x.q, o: x.o, a: x.a, r: x.x, src: `Inglés · ${(EBU[x.u] || [])[1] || ''}` }; });
+EBK.forEach(x => { Q[x.id] = { id: x.id, t: 'eng', kind: 'eng', sub: 'book', c: x.c, u: x.u, th: x.th, g: x.g, q: x.q, o: x.o, a: x.a, r: x.x, src: `Inglés · ${(EBU[x.u] || [])[1] || ''}` }; });
 const ebByCat = c => EBK.filter(x => x.c === c).map(x => x.id);
 const ebUnitName = u => EBU[u] ? EBU[u][1] : (EBREF[u] || [u])[0];
 (D.words || []).forEach((w, i) => { Q['en-words-' + i] = { id: 'en-words-' + i, t: 'eng', sub: 'words', kind: 'eng', word: w, src: 'Exam English · CPE Vocabulary 2' }; });
@@ -1787,7 +1787,9 @@ function ebCat(c) {
   <div class="card">${units.map(u => { const n = EBK.filter(x => x.u === u && x.c === c).length; return `<a class="li srcrow" href="#/ingles/teoria/${u}" style="color:inherit">${icon('book')}<span>${esc(ebUnitName(u))}${drMastered(u) ? ' <span class="pill ok">🏆 dominada</span>' : ''}</span><span class="spacer"></span><span class="small muted">${n ? n + ' preg.' : ''}</span>${icon('chevR', 'chev')}</a>`; }).join('')}
   ${(cat.ref || []).map(r => `<a class="li srcrow" href="#/ingles/teoria/${r}" style="color:inherit">${icon('layers')}<span>${esc(EBREF[r][0])} <span class="small muted">(listado de referencia)</span></span><span class="spacer"></span>${icon('chevR', 'chev')}</a>`).join('')}</div>`);
   const back = '#/ingles/c/' + c;
-  const fresh = () => { const nw = shuffle(ids.filter(id => !rec(id).n)), old = ids.filter(id => rec(id).n).sort((a, b) => (rec(a).t || 0) - (rec(b).t || 0)); return nw.concat(old); };
+  // frases que venían de una misma pregunta: como mucho una por tanda, para que salgan en momentos distintos
+  const oneGroup = list => { const seen = new Set(); return list.filter(id => { const g = Q[id].g; if (!g) return true; if (seen.has(g)) return false; seen.add(g); return true; }); };
+  const fresh = () => { const nw = shuffle(ids.filter(id => !rec(id).n)), old = ids.filter(id => rec(id).n).sort((a, b) => (rec(a).t || 0) - (rec(b).t || 0)); return oneGroup(nw.concat(old)); };
   $('#ePrac').onclick = () => startQuiz({ title: cat.name, list: fresh().slice(0, 20), back });
   $('#eSim').onclick = () => startExam({ ids: shuffle(fresh().slice(0, 40)).slice(0, 20), label: 'Simulacro inglés · ' + cat.name, kind: 'en-c-' + c, minutes: 25, penalty: 0, pass: 10, back });
 }
