@@ -1129,7 +1129,36 @@ routes['resumenes'] = (args, q) => {
 };
 
 /* ---------- Memorizar ---------- */
+/* ---------- Esquemas (fichas en dibujo) con modo «tapar datos» ---------- */
+const FX_KEY = 'opo_fx_tapar';
+function fichasView(id) {
+  const F = window.OPO_FICHAS || []; const i = F.findIndex(f => f.id === id);
+  if (i < 0) { location.hash = '#/memorizar'; return; }
+  const f = F[i], tap = localStorage.getItem(FX_KEY) === '1';
+  app(`<div class="qtop"><a class="btn ghost sm" href="#/memorizar">${icon('chevL')}</a><span class="small muted" style="flex:1">Esquemas · ${i + 1}/${F.length} · ${esc(f.t)}</span></div>
+    <div class="row fxbar"><div class="seg"><button data-tp="0" class="${tap ? '' : 'on'}">Ver todo</button><button data-tp="1" class="${tap ? 'on' : ''}">Tapar datos</button></div><span class="spacer"></span>
+      ${tap ? `<span class="small muted mono" id="fxc"></span><button class="btn ghost sm" id="fxRev">Destapar todo</button><button class="btn ghost sm" id="fxHide">Volver a tapar</button>` : ''}</div>
+    <div class="fx ${tap ? 'tapar' : ''}" id="fx">${f.html}</div>
+    <div class="row" style="justify-content:space-between;margin-top:10px">${i > 0 ? `<a class="btn ghost" href="#/memorizar/fichas/${F[i - 1].id}">${icon('chevL')} Anterior</a>` : '<span></span>'}${i < F.length - 1 ? `<a class="btn ghost" href="#/memorizar/fichas/${F[i + 1].id}">Siguiente ${icon('chevR')}</a>` : ''}</div>
+    <div class="kbd">${tap ? 'Toca cada dato tapado para verlo.' : 'Activa «Tapar datos» para ponerte a prueba.'}</div>`);
+  const root = $('#fx'), NS = 'http://www.w3.org/2000/svg';
+  const count = () => { const c = $('#fxc'); if (!c) return; const all = $$('.d', root), rv = all.filter(x => x.classList.contains('rev')); c.textContent = `${rv.length}/${all.length}`; };
+  // en los dibujos SVG, cada dato lleva su propia tapa (un rectángulo encima del texto)
+  $$('svg text.d', root).forEach(t => {
+    const b = t.getBBox(), r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', b.x - 2); r.setAttribute('y', b.y - 1); r.setAttribute('width', b.width + 4); r.setAttribute('height', b.height + 2); r.setAttribute('rx', 3); r.setAttribute('class', 'cov');
+    if (t.getAttribute('transform')) r.setAttribute('transform', t.getAttribute('transform'));
+    t.after(r); r.onclick = () => { r.classList.add('rev'); t.classList.add('rev'); count(); };
+  });
+  $$('.d', root).forEach(el => { if (el.tagName.toLowerCase() === 'text') return; el.onclick = () => { if (!root.classList.contains('tapar')) return; el.classList.toggle('rev'); count(); }; });
+  const setAll = on => { $$('.d', root).forEach(x => x.classList.toggle('rev', on)); $$('rect.cov', root).forEach(x => x.classList.toggle('rev', on)); count(); };
+  if ($('#fxRev')) $('#fxRev').onclick = () => setAll(true);
+  if ($('#fxHide')) $('#fxHide').onclick = () => setAll(false);
+  $$('[data-tp]').forEach(b => b.onclick = () => { localStorage.setItem(FX_KEY, b.dataset.tp); fichasView(id); });
+  count();
+}
 routes['memorizar'] = (args, q) => {
+  if (args[0] === 'fichas') return fichasView(args[1]);
   const i = args[0] != null ? +args[0] : null; const mode = q.m || 'leer';
   const fails = (R.docFails || []).filter(id => Q[id]);
   if (i == null) {
@@ -1137,6 +1166,8 @@ routes['memorizar'] = (args, q) => {
     app(`${head('Estudiar', 'Memorizar', 'Los datos clave que tienes que saber de memoria para el examen. Usa el modo huecos para ponerte a prueba.')}
     ${ME.admin && fails.length ? `<div class="card hl"><div class="row"><div class="list" style="flex:1"><div class="li" style="border:0;padding:0"><div class="ico c-ko">${icon('x')}</div><div><div class="t">Preguntas falladas guardadas</div><div class="d">${fails.length} preguntas · solo visible para el administrador</div></div></div></div><button class="btn" id="allF">${icon('play')} Practicar</button></div>
     <div class="chips" style="margin-top:12px">${Object.entries(byT).map(([t, l]) => `<button class="chip" data-ft="${t}">${esc(TOP[t]?.short)} · ${l.length}</button>`).join('')}</div></div>` : ''}
+    ${(window.OPO_FICHAS || []).length ? `<h2>Esquemas</h2><p class="small muted" style="margin-top:-6px">Tus fichas pasadas a dibujo. Con «Tapar datos» se ocultan las respuestas y las destapas tocándolas.</p>
+    <div class="fxgrid">${window.OPO_FICHAS.map((f, k) => `<a class="fxcard" href="#/memorizar/fichas/${f.id}"><span class="n">${k + 1}</span><b>${esc(f.t)}</b>${icon('chevR', 'chev')}</a>`).join('')}</div>` : ''}
     <h2>Datos para memorizar</h2>
     <div class="topics">${R.mem.map((m, k) => { const x = TOP[m.t] || {}; const n = (m.h.match(/<strong>/g) || []).length; return `<a class="topic" href="#/memorizar/${k}" style="--tc:${x.c || '#22d3ee'}33"><div class="n">${x.n ? 'TEMA ' + x.n : ''}</div><div class="nm">${esc(x.name || m.title)}</div><div class="small muted">${n} datos clave</div><div class="row" style="margin-top:10px"><span class="pill">${icon('book')} Leer</span><span class="pill cyan">${icon('eye')} Huecos</span><span class="pill violet">${icon('cards')} Tarjetas</span></div></a>`; }).join('')}</div>`);
     const af = $('#allF'); if (af) af.onclick = () => startQuiz({ title: 'Falladas guardadas', list: shuffle(fails), back: '#/memorizar' });

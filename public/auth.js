@@ -6,7 +6,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SESS_KEY = 'opo_session', ME_KEY = 'opo_me';
-const VERSION = '20261220a';
+const VERSION = '20261226a';
 let SESS = null; try { SESS = JSON.parse(localStorage.getItem(SESS_KEY) || 'null'); } catch (e) {}
 if (SESS && SESS.local) { SESS = null; localStorage.removeItem(SESS_KEY); }
 
@@ -221,7 +221,8 @@ async function startApp(me) {
     checkout: async plan => { const r = await api('billing/checkout', { method: 'POST', body: { plan } }); location.href = r.url; if (r.url.startsWith('/app.html')) setTimeout(() => location.reload(), 50); },
     portal: async () => { const r = await api('billing/portal', { method: 'POST' }); location.href = r.url; } };
   STARTED = true;
-  const s = document.createElement('script'); s.src = 'app.js?v=' + VERSION; document.body.appendChild(s);
+  // los esquemas (fichas.js) se cargan antes que la app; async=false mantiene el orden
+  for (const f of ['fichas.js', 'app.js']) { const s = document.createElement('script'); s.src = f + '?v=' + VERSION; s.async = false; document.body.appendChild(s); }
 }
 
 async function route() {
