@@ -1757,7 +1757,7 @@ function drStart(u, secIdx, only) {
 }
 function drQuestion(key) {
   const [si, ii] = key.split(':').map(Number), sec = EBDR[DZ.u][si], it = sec.items[ii];
-  if (sec.k === 'cls') return { key, sec, k: 'cls', one: !!sec.one, prompt: it.w, cats: sec.cats, ans: it.a };
+  if (sec.k === 'cls') return { key, sec, k: 'cls', one: !!sec.one, prompt: it.w, cats: sec.cats, ans: it.a, note: it.n };
   if (sec.k === 'wf') {
     const form = it.f[Math.floor(Math.random() * it.f.length)];
     const others = shuffle(sec.items.filter(o => o !== it)).map(o => o.f[Math.floor(Math.random() * o.f.length)]).filter(f => !it.f.includes(f));
@@ -1832,7 +1832,7 @@ function drFinish() {
     <div class="muted">${z.total} preguntas · mejor racha 🔥 ${z.best}${z.partial ? ' · repaso de falladas (no cuenta para el récord)' : ''}</div>
     ${!failed.length && !z.partial && drMastered(z.u) ? '<div class="pill ok" style="margin-top:10px">🏆 Unidad dominada</div>' : ''}
   </div>
-  ${failed.length ? `<h2>Lo que has fallado</h2><div class="card">${failed.map(k => { const q = drQuestion(k); return `<div class="li" style="display:block"><div><b>${esc(q.prompt)}</b></div><div class="small">${q.k === 'cls' ? q.ans.map(i => esc(q.cats[i])).join(' · ') : esc(q.note || q.o[q.a])}</div><div class="small muted">${esc(q.sec.t)}</div></div>`; }).join('')}</div>` : ''}
+  ${failed.length ? `<h2>Lo que has fallado</h2><div class="card">${failed.map(k => { const q = drQuestion(k); return `<div class="li" style="display:block"><div><b>${esc(q.prompt)}</b></div><div class="small">${q.k === 'cls' ? q.ans.map(i => esc(q.cats[i])).join(' · ') + (q.note ? ' — ' + esc(q.note) : '') : esc(q.note || q.o[q.a])}</div><div class="small muted">${esc(q.sec.t)}</div></div>`; }).join('')}</div>` : ''}
   <div class="row" style="gap:8px;flex-wrap:wrap">${failed.length ? `<button class="btn" id="drRe">${icon('repeat')} Repasar solo los fallados</button>` : ''}${drEverKeys(z.u).length ? `<button class="btn ghost" id="drEv2">${icon('flag')} Falladas alguna vez (${drEverKeys(z.u).length})</button>` : ''}<button class="btn ${failed.length ? 'ghost' : ''}" id="drAgain">${icon('play')} Otra vez (para el récord)</button><a class="btn ghost" href="#/ingles/teoria/${z.u}">Volver a la teoría</a></div>`);
   if ($('#drRe')) $('#drRe').onclick = () => drStart(z.u, z.secIdx, failed);
   $('#drAgain').onclick = () => drStart(z.u, z.secIdx);
