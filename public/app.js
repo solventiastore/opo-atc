@@ -261,7 +261,26 @@ function logout() { if (OPO.logout) return OPO.logout(); localStorage.removeItem
 const rec = id => S.q[id] || { n: 0, ok: 0, ko: 0 };
 // «Falladas alguna vez»: preguntas con algún fallo registrado o marcadas como falladas, aunque luego se acertaran
 // (si una pregunta viene de dividir otra, también cuenta el fallo de la original: no se pierde nada del historial)
-const everFailed = ids => ids.filter(id => { const r = S.q[id], g = Q[id]?.g && S.q[Q[id].g]; return (r && (r.ko || r.fl)) || (g && (g.ko || g.fl)); });
+// Veces fallada para agrupar: r.fe si se ha reiniciado (5 aciertos seguidos → cuenta como 1); si no, los fallos reales
+// (más los de la pregunta original si viene de dividir otra). Los contadores reales (ok, ko) nunca se tocan.
+const failCount = (id, r = S.q[id]) => {
+  if (r && r.fe != null) return r.fe;
+  const g = Q[id]?.g && S.q[Q[id].g], inh = g ? (g.fe != null ? g.fe : (g.ko || (g.fl ? 1 : 0))) : 0;
+  return ((r?.ko || 0) + inh) || (r?.fl ? 1 : 0);
+};
+const everFailed = ids => ids.filter(id => failCount(id) > 0);
+const FG = [['all', 'Todas'], ['1', '1 vez'], ['2', '2 veces'], ['3', '3 veces'], ['4', '4 veces'], ['5', '5 o más']];
+const failGroup = (ids, k) => k === 'all' ? everFailed(ids) : ids.filter(id => { const c = failCount(id); return c > 0 && (k === '5' ? c >= 5 : c === +k); });
+const fgChips = ids => FG.map(([k, l]) => { const n = failGroup(ids, k).length; return `<button class="chip" data-fg="${k}" ${n ? '' : 'disabled'}>${l} · ${n}</button>`; }).join('');
+const fgStart = (ids, k, title, back) => { const l = failGroup(ids, k); if (l.length) startQuiz({ title: `${title} · falladas ${k === 'all' ? 'alguna vez' : FG.find(x => x[0] === k)[1]}`, list: shuffle(l), back }); };
+function failPicker(ids, title, back) {
+  const el = document.createElement('div'); el.className = 'fpick';
+  el.innerHTML = `<div class="card"><div class="row"><b style="flex:1">${icon('flag')} ${esc(title)}</b><button class="btn ghost sm" data-x aria-label="Cerrar">${icon('x')}</button></div>
+    <div class="small muted" style="margin-top:4px">Falladas alguna vez, según las veces que las has fallado. Con 5 aciertos seguidos vuelven a contar como 1 fallo.</div><div class="chips" style="margin-top:10px">${fgChips(ids)}</div></div>`;
+  document.body.appendChild(el);
+  el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) return el.remove(); const b = e.target.closest('[data-fg]'); if (b && !b.disabled) { el.remove(); fgStart(ids, b.dataset.fg, title, back); } };
+  window.addEventListener('hashchange', () => el.remove(), { once: true });
+}
 const inScope = () => true;
 function poolFor(topics, opts = {}) {
   const pool = opts.pool || S.settings.pool;
@@ -272,6 +291,8 @@ function record(id, ok) {
   if (Q[id]?.gen) return false;
   const r = Object.assign({ n: 0, ok: 0, ko: 0 }, S.q[id]); const first = !r.n;
   r.n++; r.t = now(); r.last = ok ? 1 : 0; r.u = now();
+  // racha de aciertos seguidos: con 5 (más de 4) una pregunta fallada varias veces vuelve a contar como fallada 1 vez
+  if (ok) { r.cs = (r.cs || 0) + 1; if (r.cs >= 5 && failCount(id, r) > 1) r.fe = 1; } else { r.cs = 0; if (r.fe != null) r.fe++; }
   if (ok) { r.ok++; if (r.pend) { const st = failStage(r); if (st.due <= ymd()) { r.fd = st.fd; r.fs = st.fs + 1; if (r.fs >= failSteps(r).length) { r.pend = false; r.fs = 0; } else r.due = dayTs(addDays(r.fd, failSteps(r)[r.fs])); } } }
   else { r.ko++; failNow(r, Q[id]?.kind === 'psy'); }
   S.q[id] = r; save(); return first;
@@ -1640,8 +1661,8 @@ routes['ingles'] = (args = []) => {
   <div class="warnbox">${icon('alert')}<div>El libro «Multiple choice english test C1» no trae soluciones, así que no lo he incluido: no quiero darte respuestas sin una clave oficial. Si tienes el solucionario, pásamelo y lo añado. El test de Scribd tampoco se pudo descargar.</div></div>`);
   $$('[data-r]').forEach(b => b.onclick = () => startQuiz({ title: ENG_SUBS[b.dataset.r], next: engNext([b.dataset.r]), back: '#/ingles' }));
   $$('[data-l]').forEach(b => b.onclick = () => startQuiz({ title: ENG_SUBS[b.dataset.l], list: ids(b.dataset.l), back: '#/ingles' }));
-  $$('[data-ef]').forEach(b => b.onclick = () => startQuiz({ title: ENG_SUBS[b.dataset.ef] + ' · falladas alguna vez', list: shuffle(everFailed(ids(b.dataset.ef))), back: '#/ingles' }));
-  $$('[data-eef]').forEach(b => b.onclick = () => { const e = ENG_EXAMS.find(x => x.id === b.dataset.eef); startQuiz({ title: e.label + ' · falladas alguna vez', list: shuffle(everFailed(e.qs)), back: '#/ingles' }); });
+  $$('[data-ef]').forEach(b => b.onclick = () => failPicker(ids(b.dataset.ef), ENG_SUBS[b.dataset.ef], '#/ingles'));
+  $$('[data-eef]').forEach(b => b.onclick = () => { const e = ENG_EXAMS.find(x => x.id === b.dataset.eef); failPicker(e.qs, e.label, '#/ingles'); });
   $('#engSim').onclick = () => startExam({ ids: shuffle(realPool).slice(0, 20), label: 'Simulacro inglés', kind: 'en-sim', minutes: 25, penalty: 0, pass: 10, back: '#/ingles' });
   $$('[data-ee]').forEach(b => b.onclick = () => { const e = ENG_EXAMS.find(x => x.id === b.dataset.ee); const ids_ = e.qs.filter(id => !Q[id].res); startExam({ ids: ids_, label: e.label, kind: 'en-' + e.id, minutes: Math.round(ids_.length * 1.25), penalty: 0, pass: Math.ceil(ids_.length / 2), back: '#/ingles' }); });
   $$('[data-ep]').forEach(b => b.onclick = () => { const e = ENG_EXAMS.find(x => x.id === b.dataset.ep); startQuiz({ title: e.label, list: e.qs, back: '#/ingles' }); });
@@ -1818,7 +1839,7 @@ function ebCat(c) {
   <div class="grid g2">
     <button class="card flat psymode" id="ePrac" ${ids.length ? '' : 'disabled'}><b>${icon('play')} Práctica</b><div class="small muted">20 preguntas con la solución y la regla al momento. Las nuevas primero.</div></button>
     <button class="card flat psymode" id="eSim" ${ids.length ? '' : 'disabled'}><b>${icon('clock')} Simulacro</b><div class="small muted">20 preguntas · 25 min · como el examen de ENAIRE (aprobado con 10)</div></button>
-    <button class="card flat psymode" id="eEver" ${everFailed(ids).length ? '' : 'disabled'}><b>${icon('flag')} Falladas alguna vez · ${everFailed(ids).length}</b><div class="small muted">${everFailed(ids).length ? 'Todas las de esta sección que has fallado alguna vez, aunque luego las acertaras.' : 'Aún no has fallado ninguna de esta sección.'}</div></button>
+    <div class="card flat psymode feg" id="eEver"><b>${icon('flag')} Falladas alguna vez · ${everFailed(ids).length}</b><div class="small muted">${everFailed(ids).length ? 'Según las veces que las has fallado. Con 5 aciertos seguidos vuelven a contar como 1 fallo.' : 'Aún no has fallado ninguna de esta sección.'}</div>${everFailed(ids).length ? `<div class="chips" style="margin-top:8px">${fgChips(ids)}</div>` : ''}</div>
   </div>
   <h2>Teoría</h2>
   <div class="card">${units.map(u => { const n = EBK.filter(x => x.u === u && x.c === c).length; return `<a class="li srcrow" href="#/ingles/teoria/${u}" style="color:inherit">${icon('book')}<span>${esc(ebUnitName(u))}${drMastered(u) ? ' <span class="pill ok">🏆 dominada</span>' : ''}</span><span class="spacer"></span><span class="small muted">${n ? n + ' preg.' : ''}</span>${icon('chevR', 'chev')}</a>`; }).join('')}
@@ -1828,7 +1849,7 @@ function ebCat(c) {
   const oneGroup = list => { const seen = new Set(); return list.filter(id => { const g = Q[id].g; if (!g) return true; if (seen.has(g)) return false; seen.add(g); return true; }); };
   const fresh = () => { const nw = shuffle(ids.filter(id => !rec(id).n)), old = ids.filter(id => rec(id).n).sort((a, b) => (rec(a).t || 0) - (rec(b).t || 0)); return oneGroup(nw.concat(old)); };
   $('#ePrac').onclick = () => startQuiz({ title: cat.name, list: fresh().slice(0, 20), back });
-  $('#eEver').onclick = () => { const l = everFailed(ids); if (l.length) startQuiz({ title: cat.name + ' · falladas alguna vez', list: shuffle(l), back }); };
+  $$('#eEver [data-fg]').forEach(b => b.onclick = () => fgStart(ids, b.dataset.fg, cat.name, back));
   $('#eSim').onclick = () => startExam({ ids: shuffle(fresh().slice(0, 40)).slice(0, 20), label: 'Simulacro inglés · ' + cat.name, kind: 'en-c-' + c, minutes: 25, penalty: 0, pass: 10, back });
 }
 

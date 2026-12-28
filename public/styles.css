@@ -992,3 +992,8 @@ body.sheet-open{overflow:hidden}
   .fx .nvr{font-size:18px}
 }
 .fx svg{height:auto;max-width:100%;vertical-align:middle}
+.chip:disabled{opacity:.4;cursor:default}
+.feg{grid-column:1/-1;cursor:default}
+.fpick{position:fixed;inset:0;z-index:250;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.fpick>.card{width:100%;max-width:520px;margin:0;animation:thIn .18s ease-out}
+@media(min-width:700px){.fpick{align-items:center}}
