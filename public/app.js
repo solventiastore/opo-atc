@@ -259,6 +259,9 @@ function logout() { if (OPO.logout) return OPO.logout(); localStorage.removeItem
 
 /* ---------- Lógica de estudio ---------- */
 const rec = id => S.q[id] || { n: 0, ok: 0, ko: 0 };
+// «Falladas alguna vez»: preguntas con algún fallo registrado o marcadas como falladas, aunque luego se acertaran
+// (si una pregunta viene de dividir otra, también cuenta el fallo de la original: no se pierde nada del historial)
+const everFailed = ids => ids.filter(id => { const r = S.q[id], g = Q[id]?.g && S.q[Q[id].g]; return (r && (r.ko || r.fl)) || (g && (g.ko || g.fl)); });
 const inScope = () => true;
 function poolFor(topics, opts = {}) {
   const pool = opts.pool || S.settings.pool;
@@ -1631,12 +1634,14 @@ routes['ingles'] = (args = []) => {
   app(`${head('Practicar', 'Inglés', 'En la Fase I la prueba de inglés es un test de nivel C1 (20 preguntas en las convocatorias 2024 y 2025; se aprueba con 10). Al responder verás siempre la regla gramatical o el significado, para que no vuelvas a fallar ese tipo de pregunta.')}
   ${ebBlock}
   <div class="card hl row"><div style="flex:1;min-width:200px"><h3>Simulacro de inglés</h3><div class="small muted">20 preguntas de exámenes oficiales de ENAIRE · 25 min · aprobado con 10</div></div><button class="btn" id="engSim">${icon('play')} Empezar</button></div>
-  ${Object.entries(ENG_SUBS).map(([s, n]) => { const x = st(s); return `<div class="task"><div class="body"><div class="tt">${n}</div><div class="small muted">${x.seen}/${x.n} vistas · ${pct(x.ok, x.seen)}% ✓</div><div class="bar"><i style="width:${pct(x.seen, x.n)}%"></i></div></div><button class="btn sm" data-r="${s}">A boleo</button>${s !== 'words' ? `<button class="btn ghost sm" data-l="${s}">En orden</button>` : ''}</div>`; }).join('')}
+  ${Object.entries(ENG_SUBS).map(([s, n]) => { const x = st(s); return `<div class="task"><div class="body"><div class="tt">${n}</div><div class="small muted">${x.seen}/${x.n} vistas · ${pct(x.ok, x.seen)}% ✓</div><div class="bar"><i style="width:${pct(x.seen, x.n)}%"></i></div></div><button class="btn sm" data-r="${s}">A boleo</button>${s !== 'words' ? `<button class="btn ghost sm" data-l="${s}">En orden</button>` : ''}${everFailed(ids(s)).length ? `<button class="btn ghost sm" data-ef="${s}" title="Falladas alguna vez">${icon('flag')} ${everFailed(ids(s)).length}</button>` : ''}</div>`; }).join('')}
   <h2>Exámenes y prácticas, uno a uno</h2>
-  ${ENG_EXAMS.map(e => { const n = e.qs.filter(id => !Q[id].res).length; const last = sims.filter(s => s.kind === 'en-' + e.id).sort((a, b) => b.ts - a.ts)[0]; return `<div class="task"><div class="body"><div class="tt">${esc(e.label)}</div><div class="small muted">${n} preguntas${last ? ` · último: <b class="${last.pass ? 'c-ok' : 'c-ko'}">${last.net}/${last.max}</b>` : ''}</div></div><button class="btn sm" data-ee="${e.id}">Examen</button><button class="btn ghost sm" data-ep="${e.id}">Práctica</button></div>`; }).join('')}
+  ${ENG_EXAMS.map(e => { const n = e.qs.filter(id => !Q[id].res).length; const last = sims.filter(s => s.kind === 'en-' + e.id).sort((a, b) => b.ts - a.ts)[0]; return `<div class="task"><div class="body"><div class="tt">${esc(e.label)}</div><div class="small muted">${n} preguntas${last ? ` · último: <b class="${last.pass ? 'c-ok' : 'c-ko'}">${last.net}/${last.max}</b>` : ''}</div></div><button class="btn sm" data-ee="${e.id}">Examen</button><button class="btn ghost sm" data-ep="${e.id}">Práctica</button>${everFailed(e.qs).length ? `<button class="btn ghost sm" data-eef="${e.id}" title="Falladas alguna vez">${icon('flag')} ${everFailed(e.qs).length}</button>` : ''}</div>`; }).join('')}
   <div class="warnbox">${icon('alert')}<div>El libro «Multiple choice english test C1» no trae soluciones, así que no lo he incluido: no quiero darte respuestas sin una clave oficial. Si tienes el solucionario, pásamelo y lo añado. El test de Scribd tampoco se pudo descargar.</div></div>`);
   $$('[data-r]').forEach(b => b.onclick = () => startQuiz({ title: ENG_SUBS[b.dataset.r], next: engNext([b.dataset.r]), back: '#/ingles' }));
   $$('[data-l]').forEach(b => b.onclick = () => startQuiz({ title: ENG_SUBS[b.dataset.l], list: ids(b.dataset.l), back: '#/ingles' }));
+  $$('[data-ef]').forEach(b => b.onclick = () => startQuiz({ title: ENG_SUBS[b.dataset.ef] + ' · falladas alguna vez', list: shuffle(everFailed(ids(b.dataset.ef))), back: '#/ingles' }));
+  $$('[data-eef]').forEach(b => b.onclick = () => { const e = ENG_EXAMS.find(x => x.id === b.dataset.eef); startQuiz({ title: e.label + ' · falladas alguna vez', list: shuffle(everFailed(e.qs)), back: '#/ingles' }); });
   $('#engSim').onclick = () => startExam({ ids: shuffle(realPool).slice(0, 20), label: 'Simulacro inglés', kind: 'en-sim', minutes: 25, penalty: 0, pass: 10, back: '#/ingles' });
   $$('[data-ee]').forEach(b => b.onclick = () => { const e = ENG_EXAMS.find(x => x.id === b.dataset.ee); const ids_ = e.qs.filter(id => !Q[id].res); startExam({ ids: ids_, label: e.label, kind: 'en-' + e.id, minutes: Math.round(ids_.length * 1.25), penalty: 0, pass: Math.ceil(ids_.length / 2), back: '#/ingles' }); });
   $$('[data-ep]').forEach(b => b.onclick = () => { const e = ENG_EXAMS.find(x => x.id === b.dataset.ep); startQuiz({ title: e.label, list: e.qs, back: '#/ingles' }); });
@@ -1813,6 +1818,7 @@ function ebCat(c) {
   <div class="grid g2">
     <button class="card flat psymode" id="ePrac" ${ids.length ? '' : 'disabled'}><b>${icon('play')} Práctica</b><div class="small muted">20 preguntas con la solución y la regla al momento. Las nuevas primero.</div></button>
     <button class="card flat psymode" id="eSim" ${ids.length ? '' : 'disabled'}><b>${icon('clock')} Simulacro</b><div class="small muted">20 preguntas · 25 min · como el examen de ENAIRE (aprobado con 10)</div></button>
+    <button class="card flat psymode" id="eEver" ${everFailed(ids).length ? '' : 'disabled'}><b>${icon('flag')} Falladas alguna vez · ${everFailed(ids).length}</b><div class="small muted">${everFailed(ids).length ? 'Todas las de esta sección que has fallado alguna vez, aunque luego las acertaras.' : 'Aún no has fallado ninguna de esta sección.'}</div></button>
   </div>
   <h2>Teoría</h2>
   <div class="card">${units.map(u => { const n = EBK.filter(x => x.u === u && x.c === c).length; return `<a class="li srcrow" href="#/ingles/teoria/${u}" style="color:inherit">${icon('book')}<span>${esc(ebUnitName(u))}${drMastered(u) ? ' <span class="pill ok">🏆 dominada</span>' : ''}</span><span class="spacer"></span><span class="small muted">${n ? n + ' preg.' : ''}</span>${icon('chevR', 'chev')}</a>`; }).join('')}
@@ -1822,6 +1828,7 @@ function ebCat(c) {
   const oneGroup = list => { const seen = new Set(); return list.filter(id => { const g = Q[id].g; if (!g) return true; if (seen.has(g)) return false; seen.add(g); return true; }); };
   const fresh = () => { const nw = shuffle(ids.filter(id => !rec(id).n)), old = ids.filter(id => rec(id).n).sort((a, b) => (rec(a).t || 0) - (rec(b).t || 0)); return oneGroup(nw.concat(old)); };
   $('#ePrac').onclick = () => startQuiz({ title: cat.name, list: fresh().slice(0, 20), back });
+  $('#eEver').onclick = () => { const l = everFailed(ids); if (l.length) startQuiz({ title: cat.name + ' · falladas alguna vez', list: shuffle(l), back }); };
   $('#eSim').onclick = () => startExam({ ids: shuffle(fresh().slice(0, 40)).slice(0, 20), label: 'Simulacro inglés · ' + cat.name, kind: 'en-c-' + c, minutes: 25, penalty: 0, pass: 10, back });
 }
 
