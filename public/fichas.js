@@ -202,5 +202,93 @@ F.push({ id: 'cartas', t: 'Cartas y planos aeronáuticos OACI', html: `${T('Cart
   ${cat('Opcionales', 'g', [['Planos', ['Obstáculos de aeródromo TIPO B', 'Movimiento en tierra', 'Estacionamiento y atraque']], ['Cartas', ['Aeronáutica 1:500.000', 'Navegación aeronáutica a escala pequeña', 'Posición']]])}
   ${cat('Condicionales', 't', [['', ['Área', 'Salida normalizada', 'Llegada normalizada', 'Aproximación visual', 'Altitud mínima de vigilancia']]])}` });
 
+
+/* 16 · Normativa: factores humanos, fatiga, PBN y cartas */
+const nr = (doc, c, desc, sub) => `<div class="nr"><div>${m(doc, c)}</div><div>${desc}</div></div>${sub ? `<div class="nr sub"><div>↳ ${m(sub[0], c)}</div><div>${sub[1]}</div></div>` : ''}`;
+F.push({ id: 'normativa', t: 'Normativa: FFHH, fatiga, PBN y cartas', html: `${T('Normativa')}
+  ${nr('Doc 10151', 'y', d('FFHH (factores humanos)'))}
+  ${nr('UE 2017/373', 'o', `${d('Sustancias psicoactivas')}<br>${d('Gestión de la fatiga')}`, ['Anexo IV', d('Requisitos FFHH')])}
+  ${nr('Doc 9966/2016 OACI', 'y', d('Manual de enfoques de gestión de la fatiga'))}
+  ${nr('UE 2015/1018', 'o', d('Sucesos de notificación obligatoria'), ['Anexo III', d('Obligación de notificar la fatiga')])}
+  ${nr('Doc 9613 OACI', 'y', d('Prestaciones PBN'))}
+  <div class="nr"><div>${m('Anexo IV OACI', 'o')}<br>${m('Doc 8697', 'y')}</div><div class="brk">${d('Desarrollan las cartas aeronáuticas')}</div></div>
+  ${nr('Anexo XV', 'o', '→ ' + d('Índice: responsable de producción'))}` });
+
+/* 17 · Línea de turbonada, microrreventón y tornado */
+{
+  const cloud = `<svg viewBox="0 0 420 110" class="fxsvg">
+    <path d="M60 30 q10 -18 34 -12 q14 -16 38 -6 q16 -14 40 -4 q18 -14 42 -2 q20 -12 40 0 q22 -10 36 4 q22 2 18 22 q14 18 -8 26 q-6 14 -30 10 q-18 12 -40 4 q-20 12 -42 2 q-22 12 -44 2 q-20 10 -40 0 q-22 8 -36 -6 q-22 -2 -16 -20 q-10 -16 8 -20z" class="cloud"/>
+    ${hlr(118, 36, 154, 20, 'y')}${st(195, 51, 'LÍNEA TURBONADA', { fs: 13, w: 700 })}
+    <path d="M44 22 V86 M38 22 H50 M38 86 H50" class="dim"/>${st(20, 50, '20-50', { d: 1, fs: 10, w: 700 })}${st(20, 62, 'km', { d: 1, fs: 10, w: 700 })}
+    <path d="M60 100 H350 M60 94 V106 M350 94 V106" class="dim"/>
+    <path d="M362 30 h34 m-6 -5 l6 5 -6 5 M362 72 h34 m-6 -5 l6 5 -6 5" class="dim"/>${st(392, 55, '25 kt', { d: 1, fs: 11, w: 700 })}
+  </svg><div class="cap">${md('Cientos de km', 'o')} de longitud</div>`;
+  const micro = `<svg viewBox="0 0 420 200" class="fxsvg">
+    <path d="M150 40 C150 110 140 140 110 160 M190 40 C190 110 200 140 230 160" class="flow"/>
+    <path d="M110 160 C60 150 50 110 80 100 C100 92 115 120 100 140 M230 160 C280 150 290 110 260 100 C240 92 225 120 240 140" class="flow"/>
+    <path d="M60 172 H290" class="ground"/>
+    <path d="M160 10 v24 m-5 -6 l5 6 5 -6 M172 10 v24 m-5 -6 l5 6 5 -6 M184 10 v24 m-5 -6 l5 6 5 -6" class="dim"/>${st(222, 26, '60 kt', { d: 1, fs: 12, w: 700 })}
+    ${st(258, 132, '150 kt', { d: 1, fs: 11, w: 700, r: -50 })}
+    <path d="M318 90 V172 M312 90 H324 M312 172 H324" class="dim"/>${st(346, 136, '1 km', { d: 1, fs: 12, w: 700 })}
+    <path d="M40 188 H300 M40 182 V194 M300 182 V194" class="dim"/>
+    <circle cx="350" cy="40" r="14" class="clock"/><path d="M350 32 v8 l6 4" class="dim"/>
+  </svg>
+  <div class="tw"><div>${m('MICRORREVENTÓN', 'y')}</div><div>Diámetro: ${md('5 km', 'o')} · Duración: ${md('1-5 min', 'o')} ${d('(máx. 15 min)')}</div></div>`;
+  let spi = ''; for (let i = 0; i < 9; i++) { const rx = 70 - i * 7, cy = 40 + i * 13; spi += `<ellipse cx="${110 + i * 2}" cy="${cy}" rx="${rx}" ry="${7 - i * 0.4}" class="tor"/>`; }
+  const torn = `<svg viewBox="0 0 420 190" class="fxsvg">${spi}
+    <path d="M150 16 H70 m6 -5 l-6 5 6 5" class="dim"/>${st(140, 12, '270 kt', { d: 1, fs: 12, w: 700, a: 'start' })}
+    <path d="M220 90 h36 m-6 -5 l6 5 -6 5 M220 130 h36 m-6 -5 l6 5 -6 5" class="dim"/>${st(270, 114, '25 kt', { d: 1, fs: 12, w: 700, a: 'start' })}
+    <path d="M50 176 H170 M50 170 V182 M170 170 V182" class="dim"/></svg>
+  <div class="tw"><div>${m('TORNADO', 'y')}</div><div>Diámetro: ${md('1-10 km', 'o')}</div></div>`;
+  F.push({ id: 'turbonada', t: 'Línea de turbonada, microrreventón y tornado', html: `${T('Línea de turbonada · microrreventón · tornado')}${cloud}<div class="sep"></div>${micro}<div class="sep"></div>${torn}` });
+}
+
+/* 18 · Sistemas hiperbólicos y ALS */
+const lights = (n, gap, bars, red) => { let s = ''; for (let i = 0; i < n; i++) { const x = 20 + i * gap; s += `<circle cx="${x}" cy="40" r="4" class="lt"/>`; } bars.forEach(b => { const x = 20 + b * gap; for (let k = -3; k <= 3; k++) if (k) s += `<circle cx="${x}" cy="${40 + k * 9}" r="3.4" class="lt"/>`; }); if (red) for (let i = n - 4; i < n; i++) { const x = 20 + i * gap; [-16, -24, 16, 24].forEach(o => s += `<circle cx="${x}" cy="${40 + o}" r="3.4" class="lt red"/>`); } return s; };
+const rwy = x => `<rect x="${x}" y="22" width="74" height="36" class="rwy"/><path d="M${x + 8} 32 h22 M${x + 8} 40 h22 M${x + 8} 48 h22" class="dim"/>`;
+F.push({ id: 'hiperbolicos', t: 'Sistemas hiperbólicos y ALS (luces de aproximación)', html: `${T('Sistemas hiperbólicos')}
+  <table class="aftn hip"><thead><tr><th>Sistema</th><th>Mide</th><th>Banda</th></tr></thead><tbody>
+  <tr><td>${m('DECCA', 'p')}</td><td>${md('Fases', 'p')}</td><td>${md('LF', 'p')}</td></tr>
+  <tr><td>${m('LORAN-A', 'o')}</td><td>${md('Tiempos', 'o')}</td><td>${md('MF', 'o')}</td></tr>
+  <tr><td>${m('LORAN-C', 't')}</td><td>${md('Tiempos', 't')}</td><td>${md('LF', 't')}</td></tr>
+  <tr><td>${m('OMEGA', 'g')}</td><td>${md('Fases', 'g')}</td><td>${md('VLF', 'g')}</td></tr></tbody></table>
+  <div class="sep"></div><div class="fxt" style="font-size:15px">ALS</div>
+  <div class="als"><span class="box g">Sencillo</span><ul><li>${d('1 luz, mín. 420 m, 1 barreta a 300 m')}</li><li>${d('APP visuales / de no precisión')}</li></ul></div>
+  <svg viewBox="0 0 420 96" class="fxsvg">${lights(9, 30, [3])}${rwy(300)}<path d="M20 74 H290 M20 68 V80 M290 68 V80" class="dim"/>${st(155, 92, '420 m mín.', { d: 1, fs: 11, w: 700 })}</svg>
+  <div class="als"><span class="box g">CAT I</span><ul><li>${d('Línea de 1 luz / 2 luces / 3 luces')}</li><li>${d('Barreta cada 150 m')}</li><li>${d('900 m mín.')}</li></ul></div>
+  <svg viewBox="0 0 420 96" class="fxsvg">${lights(16, 17, [3, 7, 11, 15])}${rwy(300)}<path d="M20 74 H290 M20 68 V80 M290 68 V80" class="dim"/>${st(155, 92, '900 m mín.', { d: 1, fs: 11, w: 700 })}</svg>
+  <div class="als"><span class="box g">CAT II / III</span><ul><li>${d('Igual que CAT I, pero con luces rojas a ambos lados en los últimos 300 m')}</li></ul></div>
+  <svg viewBox="0 0 420 80" class="fxsvg">${lights(16, 17, [3, 7, 11, 15], 1)}${rwy(300)}</svg>` });
+
+/* 19 · Sistemas de vigilancia */
+F.push({ id: 'vigilancia', t: 'Sistemas de vigilancia (PSR, SSR, MLAT, ADS)', html: `${T('Sistemas de vigilancia')}
+  <ul class="tree">
+    <li><span class="box">${m('Independiente', 'g')} ${m('No cooperativo', 'p')}</span><ul>
+      <li>${md('PSR', 'p')}: ${d('banda L (1-2 GHz)')} · ${d('banda S (2-4 GHz)')}</li>
+      <li>${md('SMR', 'p')}: ${d('banda X (8-12 GHz)')}</li></ul></li>
+    <li><span class="box">${m('Independiente', 'g')} ${m('Cooperativo', 'o')}</span><ul>
+      <li>${md('SSR', 'o')}<ul><li>Modo 3/A: ${d('código SSR')}</li><li>Modo C: ${d('callsign + ALT')}</li><li>Modo S: ${d('todo + broadcast + llamada selectiva')}</li></ul></li>
+      <li>${md('MLAT', 'o')}<ul><li>${d('TDOA: Time Difference Of Arrival')}</li></ul></li></ul></li>
+    <li><span class="box">${m('Dependiente', 't')}</span><ul>
+      <li>${md('ADS', 't')} ${d('(Automatic Dependent Surveillance)')}<ul><li>${d('↳ Enlace de datos')}</li><li>${md('ADS-C', 't')} ${d('(contrato)')}</li><li>${md('ADS-B', 't')} ${d('(broadcast)')}</li></ul></li></ul></li>
+  </ul>` });
+
+/* 20 · Velocidades de despegue y aterrizaje */
+const vr = (v, txt) => `<div>${m(v, 'g')}</div><div>${txt}</div>`;
+F.push({ id: 'velocidades', t: 'Velocidades de despegue y aterrizaje', html: `${T('Velocidades de despegue')}
+  <div class="kvs vel">${vr('V<sub>S</sub>', d('Pérdida'))}
+  ${vr('V<sub>MCG</sub>', d('Mínima de control en suelo, usando solo el timón de dirección'))}
+  ${vr('V<sub>MCA</sub>', `${d('Mínima de control en aire')} (${md('V<sub>S</sub> × 1,2', 'p')})`)}
+  ${vr('V<sub>1</sub>', d('Decisión'))}
+  ${vr('V<sub>R</sub>', `${d('Rotación')} (${md('&gt; V<sub>1</sub> y V<sub>MCA</sub> × 1,5', 't')})`)}
+  ${vr('V<sub>LOF</sub>', d('Lift-off'))}
+  ${vr('V<sub>2</sub>', `${d('Seguridad')} (${md('+35 ft', 'o')} ${d('al final de la pista')})`)}</div>
+  <div class="fxt" style="font-size:15px">Velocidades de aterrizaje</div>
+  <div class="kvs vel">${vr('V<sub>S0</sub>', d('Pérdida en configuración de aterrizaje'))}
+  ${vr('V<sub>REF</sub>', `${md('V<sub>S0</sub> × 1,3', 'p')} a ${md('50 ft', 'p')} ${d('de la pista')}`)}
+  ${vr('V<sub>TD</sub>', md('V<sub>S0</sub> × 1,15', 'p'))}
+  ${vr('Ascenso APROX', `${d('Mejor ascenso con')} ${md('1 motor', 'p')} ${d('en config. de aproximación')}`)}
+  ${vr('Ascenso ATT', d('Mejor ascenso en config. de despegue'))}</div>` });
+
 window.OPO_FICHAS = F;
 })();
