@@ -273,6 +273,14 @@ const FG = [['all', 'Todas'], ['1', '1 vez'], ['2', '2 veces'], ['3', '3 veces']
 const failGroup = (ids, k) => k === 'all' ? everFailed(ids) : ids.filter(id => { const c = failCount(id); return c > 0 && (k === '5' ? c >= 5 : c === +k); });
 const fgChips = ids => FG.map(([k, l]) => { const n = failGroup(ids, k).length; return `<button class="chip" data-fg="${k}" ${n ? '' : 'disabled'}>${l} · ${n}</button>`; }).join('');
 const fgStart = (ids, k, title, back) => { const l = failGroup(ids, k); if (l.length) startQuiz({ title: `${title} · falladas ${k === 'all' ? 'alguna vez' : FG.find(x => x[0] === k)[1]}`, list: shuffle(l), back }); };
+const topicQ = t => Object.values(Q).filter(q => q.t === t && (q.kind === 'cuest' || q.kind === 'exam')).map(q => q.id);
+function fgBlock(key, ids, label) {
+  const n = everFailed(ids).length;
+  return `<div class="card flat fgb" data-fgb="${key}"><div class="row" style="gap:8px"><b>${icon('flag')} ${label ? esc(label) + ' · ' : ''}Falladas alguna vez · ${n}</b></div>
+    <div class="small muted">${n ? 'Por las veces que las has fallado. Con 5 aciertos seguidos vuelven a contar como 1 fallo.' : 'Aún no has fallado ninguna aquí.'}</div>
+    ${n ? `<div class="chips" style="margin-top:8px">${fgChips(ids)}</div>` : ''}</div>`;
+}
+function fgBind(key, ids, title, back) { $$(`[data-fgb="${key}"] [data-fg]`).forEach(b => b.onclick = () => fgStart(ids, b.dataset.fg, title, back)); }
 function failPicker(ids, title, back) {
   const el = document.createElement('div'); el.className = 'fpick';
   el.innerHTML = `<div class="card"><div class="row"><b style="flex:1">${icon('flag')} ${esc(title)}</b><button class="btn ghost sm" data-x aria-label="Cerrar">${icon('x')}</button></div>
@@ -1133,7 +1141,8 @@ routes['resumenes'] = (args, q) => {
   const v = R.res[t]; if (!v) return app('<div class="card empty">Resumen no disponible</div>');
   const x = TOP[t];
   if (!p) {
-    app(`${head('Tema ' + x.n, esc(x.name), esc(v.src))}<div class="card">${v.pages.map(pg => { const rd = S.rd[t + ':' + pg.p]?.v; const title = (pg.h.match(/<h[1-4][^>]*>(.*?)<\/h[1-4]>/) || [])[1] || ''; return `<a class="li" href="#/resumenes/${t}/${pg.p}" style="display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);color:inherit"><span class="mono" style="width:44px;color:${x.c}">${v.bysec ? '§' : 'p.'}${pg.p}</span><span style="flex:1">${title.replace(/<[^>]+>/g, '') || '<span class="muted">Página ' + pg.p + '</span>'}</span>${rd ? `<span class="pill ok">${icon('check')} estudiada</span>` : ''}${icon('chevR', 'chev')}</a>`; }).join('')}</div>`);
+    app(`${head('Tema ' + x.n, esc(x.name), esc(v.src))}${fgBlock('t', topicQ(t))}<div class="card">${v.pages.map(pg => { const rd = S.rd[t + ':' + pg.p]?.v; const title = (pg.h.match(/<h[1-4][^>]*>(.*?)<\/h[1-4]>/) || [])[1] || ''; return `<a class="li" href="#/resumenes/${t}/${pg.p}" style="display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);color:inherit"><span class="mono" style="width:44px;color:${x.c}">${v.bysec ? '§' : 'p.'}${pg.p}</span><span style="flex:1">${title.replace(/<[^>]+>/g, '') || '<span class="muted">Página ' + pg.p + '</span>'}</span>${rd ? `<span class="pill ok">${icon('check')} estudiada</span>` : ''}${icon('chevR', 'chev')}</a>`; }).join('')}</div>`);
+    fgBind('t', topicQ(t), x.short || x.name, '#/resumenes/' + t);
     return;
   }
   const a = +p, b = Math.max(a, +(q.to || p)); const pages = v.pages.filter(pg => pg.p >= a && pg.p <= b);
@@ -1226,7 +1235,9 @@ routes['memorizar'] = (args, q) => {
   } else {
     app(`<div class="qtop"><a class="btn ghost sm" href="#/memorizar">${icon('chevL')}</a><span class="small muted" style="flex:1">${esc(x.name || m.title)}</span>${tabs}</div>
       ${mode === 'huecos' ? `<div class="row" style="margin:6px 0"><span class="small muted">Toca un hueco para verlo.</span><span class="spacer"></span><button class="btn ghost sm" id="revAll">Destapar todo</button><button class="btn ghost sm" id="hideAll">Tapar todo</button></div>` : ''}
-      <div class="card"><div class="prose ${mode === 'huecos' ? 'cloze' : ''}" id="mem">${m.h}</div></div>`);
+      <div class="card"><div class="prose ${mode === 'huecos' ? 'cloze' : ''}" id="mem">${m.h}</div></div>
+      ${m.t && TOP[m.t] ? fgBlock('t', topicQ(m.t), 'Tema ' + TOP[m.t].n) : ''}`);
+    if (m.t && TOP[m.t]) fgBind('t', topicQ(m.t), TOP[m.t].short || TOP[m.t].name, `#/memorizar/${i}`);
     if (mode === 'huecos') {
       $$('#mem strong').forEach(s => s.onclick = () => s.classList.toggle('rev'));
       $('#revAll').onclick = () => $$('#mem strong').forEach(s => s.classList.add('rev'));
@@ -1332,8 +1343,10 @@ routes['cuestionarios'] = (args) => {
   app(`${head('Tema ' + tp.n, tp.name, '')}
   <div class="card hl row" style="gap:18px">${ring(pct(s.seen, s.scope), 92, 9)}<div style="flex:1;min-width:200px"><div style="font-weight:700;font-size:17px">${pct(s.seen, s.scope)}% completado</div><div class="small muted">${s.seen}/${s.scope} preguntas · ${pct(s.ok, s.seen)}% acertadas la última vez</div></div>
     <div class="stack">${nextB >= 0 ? `<button class="btn" data-b="${nextB}">${icon('play')} Continuar · bloque ${nextB + 1}</button>` : '<span class="pill ok">Cuestionario completo</span>'}<button class="btn sec" id="failsT">Falladas del tema</button></div></div>
+  ${fgBlock('t', topicQ(t))}
   <h2>Bloques</h2><div class="grid g4">${blocks.map((b, i) => { const seen = b.filter(q => rec(q.id).n).length, ok = b.filter(q => rec(q.id).last === 1).length; return `<button class="kpi" data-b="${i}" style="text-align:left;cursor:pointer;${seen === b.length ? 'border-color:rgba(52,211,153,.4)' : ''}"><div class="tiny">Bloque ${i + 1}</div><div style="font-weight:700;margin:4px 0">nº ${b[0].n}–${b[b.length - 1].n}</div><div class="bar ${seen === b.length ? 'ok' : ''}"><i style="width:${pct(seen, b.length)}%"></i></div><div class="s">${seen}/${b.length} · ${pct(ok, seen)}% ✓</div></button>`; }).join('')}</div>`);
   $$('[data-b]').forEach(b => b.onclick = () => startQuiz({ title: `${tp.short} · bloque ${+b.dataset.b + 1}`, list: blocks[+b.dataset.b].map(q => q.id), studyTopic: t, back: '#/cuestionarios/' + t }));
+  fgBind('t', topicQ(t), tp.short, '#/cuestionarios/' + t);
   $('#failsT').onclick = () => { const ids = pendingFails().filter(id => Q[id].t === t); if (!ids.length) return toast('No tienes falladas pendientes en este tema'); startQuiz({ title: 'Falladas · ' + tp.short, list: shuffle(ids), back: '#/cuestionarios/' + t }); };
 };
 
@@ -1355,20 +1368,20 @@ routes['falladas'] = () => {
   const ids = Object.entries(S.q).filter(([id, r]) => (r.ko || r.fl) && Q[id]).map(([id]) => id); const pend = new Set(pendingFails());
   const groups = {}; ids.forEach(id => { const q = Q[id]; const g = q.kind === 'eng' ? 'eng' : q.t; (groups[g] = groups[g] || []).push(id); });
   const today = dueFails();
+  const ever = everFailed(Object.keys(Q).filter(id => !Q[id].gen)), evG = {};
+  ever.forEach(id => { const q = Q[id]; const g = q.kind === 'eng' ? 'eng' : q.t; (evG[g] = evG[g] || []).push(id); });
   app(`${head('Practicar', 'Falladas', 'Lo que fallas vuelve 1, 3 y 7 días después del fallo (también en Hoy toca). Si la aciertas el día que le toca pasa al siguiente; tras acertarla a los 7 días queda dominada. Si la vuelves a fallar, empieza de nuevo.')}
-  <div class="card hl row"><div><div class="v mono" style="font-size:30px;font-weight:800">${today.length}</div><div class="small muted">te tocan hoy · ${pend.size} pendientes · ${ids.length} falladas alguna vez</div></div><span class="spacer"></span><button class="btn" id="todayF" ${today.length ? '' : 'disabled'}>${icon('play')} Repasar las de hoy</button><button class="btn ghost" id="allP" ${pend.size ? '' : 'disabled'}>Todas las pendientes</button></div>
+  <div class="card hl row"><div><div class="v mono" style="font-size:30px;font-weight:800">${today.length}</div><div class="small muted">te tocan hoy · ${pend.size} pendientes · ${ever.length} falladas alguna vez</div></div><span class="spacer"></span><button class="btn" id="todayF" ${today.length ? '' : 'disabled'}>${icon('play')} Repasar las de hoy</button><button class="btn ghost" id="allP" ${pend.size ? '' : 'disabled'}>Todas las pendientes</button></div>
   ${Object.entries(groups).map(([g, l]) => { const p = l.filter(i => pend.has(i)); return `<div class="card"><div class="row"><span style="width:10px;height:10px;border-radius:50%;background:${TOP[g]?.c || '#a78bfa'}"></span><b>${esc(tname(g))}</b><span class="spacer"></span><span class="small muted mono">${p.length}/${l.length}</span><button class="btn sec sm" data-g="${g}" ${p.length ? '' : 'disabled'}>Practicar</button><button class="btn ghost sm" data-s="${g}">Ver</button></div><div id="list-${g}"></div></div>`; }).join('') || `<div class="card empty">${icon('check')}<div>Todavía no has fallado nada.</div></div>`}
-  ${ids.length ? `<h2>Todas las que has fallado alguna vez</h2>
-  <p class="small muted" style="margin-top:-6px">Aquí siguen también las que ya dominas (las acertaste 2 veces seguidas y salieron de pendientes). Repásalas de vez en cuando para que no se olviden.</p>
-  <div class="card"><div class="row" style="gap:14px;flex-wrap:wrap"><div><div class="v mono" style="font-size:26px;font-weight:800">${ids.length}</div><div class="small muted">${ids.filter(id => !pend.has(id)).length} ya dominadas · ${ids.filter(id => S.q[id].ko >= 2).length} falladas 2 veces o más</div></div><span class="spacer"></span>
-    <button class="btn sec" id="allEver">${icon('repeat')} Repasar todas</button><button class="btn ghost" id="hardEver" ${ids.some(id => S.q[id].ko >= 2) ? '' : 'disabled'}>${icon('flame')} Las que más fallo</button></div>
-    ${Object.keys(groups).length > 1 ? `<div class="chips" style="margin-top:12px">${Object.entries(groups).map(([g, l]) => `<button class="chip" data-ever="${g}">${esc(tname(g))} · ${l.length}</button>`).join('')}</div>` : ''}</div>` : ''}
+  <h2>Falladas alguna vez</h2>
+  <p class="small muted" style="margin-top:-6px">Aquí siguen también las que ya dominas. Elige todas o solo las que has fallado 1, 2, 3, 4 o 5 o más veces. Con 5 aciertos seguidos una pregunta vuelve a contar como fallada 1 vez.</p>
+  ${fgBlock('all', ever, 'Todos los temas')}
+  ${Object.entries(evG).map(([g, l]) => fgBlock('g-' + g, l, tname(g))).join('')}
   ${ME.admin ? `<div class="card flat row"><span class="small muted">¿Quieres repasar las falladas guardadas?</span><span class="spacer"></span><a class="btn ghost sm" href="#/memorizar">Ir a Memorizar</a></div>` : ''}`);
   const tf = $('#todayF'); if (tf) tf.onclick = () => startQuiz({ title: 'Falladas · repaso 1·3·7', list: shuffle(today.slice()), back: '#/falladas', onFinish: z => { if (z.i >= z.list.length) P.setDone(`d:${ymd()}:f137`, true); } });
   const ab = $('#allP'); if (ab) ab.onclick = () => startQuiz({ title: 'Falladas pendientes', list: shuffle([...pend]), back: '#/falladas' });
-  const ae = $('#allEver'); if (ae) ae.onclick = () => startQuiz({ title: 'Todas las falladas alguna vez', list: shuffle(ids.slice()), back: '#/falladas' });
-  const he = $('#hardEver'); if (he) he.onclick = () => startQuiz({ title: 'Las que más fallo', list: ids.filter(id => S.q[id].ko >= 2).sort((a, c) => S.q[c].ko - S.q[a].ko), back: '#/falladas' });
-  $$('[data-ever]').forEach(b => b.onclick = () => startQuiz({ title: 'Falladas alguna vez · ' + tname(b.dataset.ever), list: shuffle(groups[b.dataset.ever].slice()), back: '#/falladas' }));
+  fgBind('all', ever, 'Todos los temas', '#/falladas');
+  Object.entries(evG).forEach(([g, l]) => fgBind('g-' + g, l, tname(g), '#/falladas'));
   $$('[data-g]').forEach(b => b.onclick = () => startQuiz({ title: 'Falladas · ' + tname(b.dataset.g), list: shuffle(groups[b.dataset.g].filter(i => pend.has(i))), back: '#/falladas' }));
   $$('[data-s]').forEach(b => b.onclick = () => {
     const el = $('#list-' + b.dataset.s);
@@ -1547,6 +1560,7 @@ function psyCat(c) {
     <div><div class="v mono" style="font-size:26px;font-weight:800">${t.ok ? secs(t.okms / t.ok) : '—'}</div><div class="small muted">media en las que aciertas</div></div>
     <div><div class="v mono" style="font-size:26px;font-weight:800">${seen ? pct(okN, seen) + ' %' : '—'}</div><div class="small muted">acierto · ${seen}/${ids.length} hechas</div></div></div>
     <p class="small muted" style="margin:10px 0 0">Tiempo por acierto = todo el tiempo que pasas en los ejercicios (desde que aparecen hasta que respondes) dividido entre los que aciertas. Es lo que te cuesta cada punto.</p></div>
+  ${fgBlock('p', ids)}
   <h2>¿De dónde salen las preguntas?</h2>
   <div class="card">${srcs.length ? srcs.map(o => `<label class="srcrow"><input type="checkbox" data-src="${esc(o.id)}" ${off.includes(o.id) ? '' : 'checked'}><span>${esc(o.name)}</span><span class="spacer"></span><span class="small muted mono">${o.n ? o.n + ' preg.' : '∞'}</span></label>`).join('') : '<div class="small muted">Aún no hay ejercicios cargados de este tipo.</div>'}</div>
   <div class="small muted" style="margin:-4px 0 10px">${pool.length}${useGen ? ' + generadas' : ''} preguntas seleccionadas${wait ? ` · ${wait} falladas esperan a sus 7 días` : ''}</div>
@@ -1556,6 +1570,7 @@ function psyCat(c) {
   </div>`);
   $$('[data-src]').forEach(b => b.onchange = () => { const l = new Set(psyOff(c)); b.checked ? l.delete(b.dataset.src) : l.add(b.dataset.src); PSRC[c] = [...l]; localStorage.setItem('opo_psysrc', JSON.stringify(PSRC)); psyCat(c); });
   const back = '#/psicotecnicos/c/' + c;
+  fgBind('p', ids, ty.name, back);
   const fresh = l => { const avail = l.filter(id => !psyWaiting(id)); const nw = shuffle(avail.filter(id => !rec(id).n)), old = avail.filter(id => rec(id).n).sort((a, b) => (rec(a).t || 0) - (rec(b).t || 0)); return nw.concat(old); };
   const texts = () => { const byT = {}; pool.forEach(id => (byT[Q[id].tx] = byT[Q[id].tx] || []).push(id)); return Object.values(byT).map(l => l.filter(id => !psyWaiting(id))).filter(l => l.length); };
   const build = n => { const real = fresh(pool); let g = useGen ? (real.length ? Math.ceil(n / 5) : n) : 0; const l = real.slice(0, n - g); g = useGen ? n - l.length : 0; for (let k = 0; k < g; k++) l.push(genQ(pick(PSYGEN[c]), c)); return g ? shuffle(l) : l; };
